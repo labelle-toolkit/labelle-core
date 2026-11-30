@@ -15,7 +15,7 @@ jobs:
       - name: Setup Zig
         uses: mlugg/setup-zig@v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
 
       # Cross-compile each gamepad_source per-OS platform file (android/ios/
       # linux/wasm) so platform-only breaks can't merge silently (core#23,
@@ -45,7 +45,7 @@ jobs:
       - name: Setup Zig
         uses: mlugg/setup-zig@v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
 
       - name: Install python3-evdev
         run: |

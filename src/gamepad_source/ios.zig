@@ -210,7 +210,7 @@ const Controller = struct {
     source_class: gamepad.SourceClass = .unknown,
 };
 
-var tracked: [MAX_CONTROLLERS]Controller = [_]Controller{.{}} ** MAX_CONTROLLERS;
+var tracked: [MAX_CONTROLLERS]Controller = @splat(.{});
 var tracked_len: usize = 0;
 
 /// Monotonic slot allocator. Slots are never reused within a session so a
@@ -508,7 +508,7 @@ fn isButtonDownImpl(slot: u32, button_raw: u32) bool {
     if (comptime !is_apple_mobile) return false;
     Sel.load();
     const profile = extendedProfile(slot) orelse return false;
-    const btn: Button = @enumFromInt(button_raw);
+    const btn: Button = @fromBackingInt(@intCast(button_raw));
     const input = switch (btn) {
         .left_face_up, .left_face_down, .left_face_left, .left_face_right => dpadButton(profile, btn),
         else => buttonInput(profile, btn),
@@ -520,7 +520,7 @@ fn axisValueImpl(slot: u32, axis_raw: u32) f32 {
     if (comptime !is_apple_mobile) return 0;
     Sel.load();
     const profile = extendedProfile(slot) orelse return 0;
-    const axis: Axis = @enumFromInt(axis_raw);
+    const axis: Axis = @fromBackingInt(@intCast(axis_raw));
     switch (axis) {
         .left_x => return dirAxis(profile, Sel.leftThumbstick, Sel.xAxis),
         .left_y => return dirAxis(profile, Sel.leftThumbstick, Sel.yAxis),
@@ -595,18 +595,18 @@ test "host build: Source satisfies the frozen no-op contract" {
 }
 
 test "button enum matches engine canonical GamepadButton values" {
-    try std.testing.expectEqual(@as(u32, 7), @intFromEnum(Button.right_face_down)); // A
-    try std.testing.expectEqual(@as(u32, 6), @intFromEnum(Button.right_face_right)); // B
-    try std.testing.expectEqual(@as(u32, 8), @intFromEnum(Button.right_face_left)); // X
-    try std.testing.expectEqual(@as(u32, 5), @intFromEnum(Button.right_face_up)); // Y
-    try std.testing.expectEqual(@as(u32, 15), @intFromEnum(Button.middle_right)); // menu
-    try std.testing.expectEqual(@as(u32, 16), @intFromEnum(Button.left_thumb));
+    try std.testing.expectEqual(@as(u32, 7), @backingInt(Button.right_face_down)); // A
+    try std.testing.expectEqual(@as(u32, 6), @backingInt(Button.right_face_right)); // B
+    try std.testing.expectEqual(@as(u32, 8), @backingInt(Button.right_face_left)); // X
+    try std.testing.expectEqual(@as(u32, 5), @backingInt(Button.right_face_up)); // Y
+    try std.testing.expectEqual(@as(u32, 15), @backingInt(Button.middle_right)); // menu
+    try std.testing.expectEqual(@as(u32, 16), @backingInt(Button.left_thumb));
 }
 
 test "axis enum matches engine canonical GamepadAxis values" {
-    try std.testing.expectEqual(@as(u32, 0), @intFromEnum(Axis.left_x));
-    try std.testing.expectEqual(@as(u32, 3), @intFromEnum(Axis.right_y));
-    try std.testing.expectEqual(@as(u32, 5), @intFromEnum(Axis.right_trigger));
+    try std.testing.expectEqual(@as(u32, 0), @backingInt(Axis.left_x));
+    try std.testing.expectEqual(@as(u32, 3), @backingInt(Axis.right_y));
+    try std.testing.expectEqual(@as(u32, 5), @backingInt(Axis.right_trigger));
 }
 
 test "containsIgnoreCase vendor-name heuristic" {

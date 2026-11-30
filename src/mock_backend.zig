@@ -184,15 +184,15 @@ pub const MockBackend = struct {
         dst: RenderTargetId,
     };
 
-    threadlocal var draw_calls_list: std.ArrayListUnmanaged(DrawCall) = .empty;
-    threadlocal var shape_calls_list: std.ArrayListUnmanaged(ShapeCall) = .empty;
-    threadlocal var circle_calls_list: std.ArrayListUnmanaged(CircleCall) = .empty;
-    threadlocal var line_calls_list: std.ArrayListUnmanaged(LineCall) = .empty;
-    threadlocal var triangle_calls_list: std.ArrayListUnmanaged(TriangleCall) = .empty;
-    threadlocal var polygon_calls_list: std.ArrayListUnmanaged(PolygonCall) = .empty;
-    threadlocal var text_calls_list: std.ArrayListUnmanaged(TextCall) = .empty;
-    threadlocal var mesh_calls_list: std.ArrayListUnmanaged(MeshCall) = .empty;
-    threadlocal var material_calls_list: std.ArrayListUnmanaged(MaterialCall) = .empty;
+    threadlocal var draw_calls_list: std.ArrayList(DrawCall) = .empty;
+    threadlocal var shape_calls_list: std.ArrayList(ShapeCall) = .empty;
+    threadlocal var circle_calls_list: std.ArrayList(CircleCall) = .empty;
+    threadlocal var line_calls_list: std.ArrayList(LineCall) = .empty;
+    threadlocal var triangle_calls_list: std.ArrayList(TriangleCall) = .empty;
+    threadlocal var polygon_calls_list: std.ArrayList(PolygonCall) = .empty;
+    threadlocal var text_calls_list: std.ArrayList(TextCall) = .empty;
+    threadlocal var mesh_calls_list: std.ArrayList(MeshCall) = .empty;
+    threadlocal var material_calls_list: std.ArrayList(MaterialCall) = .empty;
     threadlocal var allocator_ref: ?std.mem.Allocator = null;
     threadlocal var screen_width_val: i32 = 800;
     threadlocal var screen_height_val: i32 = 600;
@@ -224,16 +224,16 @@ pub const MockBackend = struct {
         height: i32,
     };
 
-    threadlocal var camera_passes_list: std.ArrayListUnmanaged(CameraPass) = .empty;
-    threadlocal var viewport_calls_list: std.ArrayListUnmanaged(ViewportCall) = .empty;
+    threadlocal var camera_passes_list: std.ArrayList(CameraPass) = .empty;
+    threadlocal var viewport_calls_list: std.ArrayList(ViewportCall) = .empty;
 
     // Post-fx / render-target recording (labelle-gfx#305). `render_target_counter`
     // hands out distinct non-zero handles so a test can assert the driver's two
     // ping-pong buffers are distinct. `active_render_target` tracks the current
     // `beginRenderTarget` redirection (0 = backbuffer). `render_target_destroys`
     // counts `destroyRenderTarget` so target-lifecycle tests can assert cleanup.
-    threadlocal var render_target_calls_list: std.ArrayListUnmanaged(RenderTargetCall) = .empty;
-    threadlocal var post_pass_calls_list: std.ArrayListUnmanaged(PostPassCall) = .empty;
+    threadlocal var render_target_calls_list: std.ArrayList(RenderTargetCall) = .empty;
+    threadlocal var post_pass_calls_list: std.ArrayList(PostPassCall) = .empty;
     threadlocal var render_target_counter: u32 = 1;
     threadlocal var active_render_target: u32 = 0;
     threadlocal var render_target_destroys: u32 = 0;

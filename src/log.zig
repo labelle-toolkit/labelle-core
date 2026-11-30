@@ -23,9 +23,9 @@ pub const LogLevel = enum(u2) {
 /// Default minimum log level based on optimize mode.
 /// Debug: all levels. Release: warn + err only.
 pub const default_min_level: LogLevel = switch (builtin.mode) {
-    .Debug => .debug,
-    .ReleaseSafe => .info,
-    .ReleaseFast, .ReleaseSmall => .warn,
+    .debug => .debug,
+    .safe => .info,
+    .fast, .small => .warn,
 };
 
 pub fn LogSinkInterface(comptime Impl: type) type {
@@ -107,10 +107,11 @@ pub const StderrLogSink = struct {
             // std.Io.Threaded workaround), so any std.debug.print traps with
             // "reached unreachable code". Route through the JS console instead.
             var buf: [1024]u8 = undefined;
-            const formatted = std.fmt.bufPrintZ(
+            const formatted = std.mem.printSentinel(
                 &buf,
                 "[{d:.3}s] {s:<5} " ++ prefix ++ fmt,
                 .{ elapsed_s, level.label() } ++ args,
+                0,
             ) catch blk: {
                 buf[buf.len - 1] = 0;
                 break :blk buf[0 .. buf.len - 1 :0];
@@ -120,7 +121,7 @@ pub const StderrLogSink = struct {
             // Format into a stack buffer, NUL-terminate, hand off to logcat.
             // 1 KiB matches the NDK's per-message limit before truncation.
             var buf: [1024]u8 = undefined;
-            const formatted = std.fmt.bufPrint(
+            const formatted = std.mem.print(
                 &buf,
                 "[{d:.3}s] " ++ prefix ++ fmt ++ "\x00",
                 .{elapsed_s} ++ args,

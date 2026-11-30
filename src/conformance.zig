@@ -98,8 +98,8 @@ const valid_png_1x1_rgba = [_]u8{
 fn isDefaultConstructible(comptime T: type) bool {
     const info = @typeInfo(T);
     if (info != .@"struct") return false;
-    inline for (info.@"struct".fields) |f| {
-        if (f.default_value_ptr == null) return false;
+    inline for (info.@"struct".field_attrs) |attrs| {
+        if (attrs.default_value_ptr == null) return false;
     }
     return true;
 }
@@ -425,7 +425,7 @@ fn runRenderValueTypeChecks() !void {
         backend_contract.PostPass,
         backend_contract.PostPassUniforms,
     }) |T| {
-        try testing.expectEqual(std.builtin.Type.ContainerLayout.@"extern", @typeInfo(T).@"struct".layout);
+        try testing.expectEqual(std.lang.Type.ContainerLayout.@"extern", @typeInfo(T).@"struct".layout);
     }
 
     // Field round-trip: a constructed value reads back what was written.

@@ -60,7 +60,7 @@ pub fn ChildrenComponent(comptime Entity: type) type {
     return struct {
         const Self = @This();
 
-        children: std.ArrayListUnmanaged(Entity) = .empty,
+        children: std.ArrayList(Entity) = .empty,
 
         pub fn getChildren(self: *const Self) []const Entity {
             return self.children.items;

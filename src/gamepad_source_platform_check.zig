@@ -50,8 +50,8 @@ const Source = source.Source;
 fn refAllDeclsRecursive(comptime T: type, comptime seen: []const type) void {
     inline for (seen) |s| if (s == T) return;
     const next_seen = seen ++ [_]type{T};
-    inline for (comptime std.meta.declarations(T)) |decl| {
-        const field = @field(T, decl.name);
+    inline for (comptime std.meta.declarations(T)) |decl_name| {
+        const field = @field(T, decl_name);
         const FieldT = @TypeOf(field);
         // Reference the decl itself (forces analysis of fn bodies / consts).
         _ = &field;

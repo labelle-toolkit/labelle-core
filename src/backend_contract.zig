@@ -423,7 +423,7 @@ comptime {
 /// of an arbitrary integer is precisely the hole this type exists to
 /// close: it lets a backend id be spelled as an engine handle silently.
 /// Code that genuinely must construct one — the registry that allocates
-/// them, and deserialization — writes `@enumFromInt` explicitly, which
+/// them, and deserialization — writes `@fromBackingInt` explicitly, which
 /// is greppable and reviewable. Everyone else resolves through the
 /// registry.
 pub const TextureId = enum(u32) {
@@ -431,7 +431,7 @@ pub const TextureId = enum(u32) {
     _,
 
     pub fn toInt(self: TextureId) u32 {
-        return @intFromEnum(self);
+        return @backingInt(self);
     }
 };
 
@@ -452,7 +452,7 @@ pub const BackendTextureId = enum(u32) {
     _,
 
     pub fn toInt(self: BackendTextureId) u32 {
-        return @intFromEnum(self);
+        return @backingInt(self);
     }
 };
 

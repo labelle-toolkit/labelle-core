@@ -164,7 +164,8 @@ test "add silently no-ops past CAP" {
 test "oversize message: truncates to a valid prefix, never garbage" {
     var log = TypedLog(4){};
     // Build a format that produces well over MAX_MSG_LEN bytes of 'x'.
-    log.add("oversize", "{s}", .{"x" ** (MAX_MSG_LEN * 2)});
+    const xs: [MAX_MSG_LEN * 2]u8 = @splat('x');
+    log.add("oversize", "{s}", .{&xs});
 
     try testing.expectEqual(@as(usize, 1), log.count);
 
@@ -183,7 +184,8 @@ test "oversize message: truncates to a valid prefix, never garbage" {
 test "moderate-length message: written exactly, no truncation" {
     var log = TypedLog(4){};
     // 50 bytes — well under MAX_MSG_LEN = 160.
-    log.add("ok", "{s}", .{"x" ** 50});
+    const xs: [50]u8 = @splat('x');
+    log.add("ok", "{s}", .{&xs});
 
     try testing.expectEqual(@as(usize, 1), log.count);
     try testing.expectEqual(@as(usize, 50), log.slice()[0].msg_len);

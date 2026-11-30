@@ -301,7 +301,7 @@ test "MergeHookPayloads: merges two unions into one" {
     const Merged = MergeHookPayloads(.{ EnginePayload, PluginPayload });
 
     // Should have all 4 fields
-    const fields = @typeInfo(Merged).@"union".fields;
+    const fields = @typeInfo(Merged).@"union".field_names;
     try testing.expectEqual(4, fields.len);
 
     // Can construct and switch on merged values
@@ -723,7 +723,7 @@ test "GizmoDraw.text defaults to empty and round-trips" {
     // draw aliases the caller's storage, it is not a copy. `renderGizmoDraws`
     // sees exactly these bytes, and only for the duration of that call.
     var arena: [16]u8 = undefined;
-    const label = try std.fmt.bufPrint(&arena, "fps {d}", .{60});
+    const label = try std.mem.print(&arena, "fps {d}", .{60});
     const draw: GizmoDraw = .{ .kind = .text, .x1 = 4, .y1 = 8, .text = label, .space = .screen };
 
     try testing.expectEqual(GizmoDraw.Kind.text, draw.kind);
@@ -1303,7 +1303,7 @@ test "FlowNode: minimal config (only impl) gets all defaults" {
     // `pins` defaults to `.{}` (empty anon-struct); we can introspect
     // it via @typeInfo. No fields means "every pin reflects from impl".
     const pins_info = @typeInfo(@TypeOf(node.pins));
-    try testing.expectEqual(@as(usize, 0), pins_info.@"struct".fields.len);
+    try testing.expectEqual(@as(usize, 0), pins_info.@"struct".field_names.len);
 
     // The marker decl is what the assembler will scan for.
     try testing.expect(@hasDecl(@TypeOf(node), "__is_labelle_flow_node"));
@@ -1660,7 +1660,7 @@ const Coercions = root.Coercions;
 const BodyId = enum(u32) { _ };
 
 fn bodyToEntityImpl(b: BodyId) u32 {
-    return @intFromEnum(b);
+    return @backingInt(b);
 }
 
 fn intToFloatImpl(x: i32) f64 {
@@ -1722,7 +1722,7 @@ test "Coercion: convert is callable and produces the expected value" {
     // codegen's `<plugin>__<name>.convert(<expr>)` site behaves like
     // a plain function call (no thunks, no `game` smuggling).
     const T = @TypeOf(Coercion(.{ .impl = bodyToEntityImpl }));
-    const result = T.convert(@enumFromInt(42));
+    const result = T.convert(@fromBackingInt(@intCast(42)));
     try testing.expectEqual(@as(u32, 42), result);
 }
 
@@ -1730,7 +1730,7 @@ test "Coercions: convention marker is a struct" {
     // The `Coercions` decl in `flow.zig` is just a documentation
     // anchor — `@hasDecl(mod, "Coercions")` is the assembler's
     // contact point, same shape as `PinStyles`.
-    try testing.expectEqual(@typeInfo(Coercions).@"struct".fields.len, 0);
+    try testing.expectEqual(@typeInfo(Coercions).@"struct".field_names.len, 0);
 }
 
 // Compile-error sanitization: every check below documents the
@@ -2401,12 +2401,12 @@ test "Backend: unsupported game shaders return errors and draw the plain sprite"
     const shader = root.shader_material;
     try testing.expect(!B.shaderMaterialSupported());
     try testing.expectError(error.Unsupported, B.createShaderMaterial(.{ .shaders = .{ .spv = "compiled" } }));
-    try testing.expectError(error.Unsupported, B.setShaderParameter(@enumFromInt(1), "u_value", &.{0}));
-    try testing.expectError(error.Unsupported, B.setShaderTexture(@enumFromInt(1), "s_mask", .none));
-    B.destroyShaderMaterial(@enumFromInt(1));
+    try testing.expectError(error.Unsupported, B.setShaderParameter(@fromBackingInt(@intCast(1)), "u_value", &.{0}));
+    try testing.expectError(error.Unsupported, B.setShaderTexture(@fromBackingInt(@intCast(1)), "s_mask", .none));
+    B.destroyShaderMaterial(@fromBackingInt(@intCast(1)));
     const tex = try B.loadTexture("atlas.png");
     const rect = MockBackend.Rectangle{ .x = 0, .y = 0, .width = 8, .height = 8 };
-    B.drawTextureProMaterial(tex, rect, rect, .{ .x = 0, .y = 0 }, 0, B.white, .{ .shader = @as(shader.Id, @enumFromInt(1)) });
+    B.drawTextureProMaterial(tex, rect, rect, .{ .x = 0, .y = 0 }, 0, B.white, .{ .shader = @as(shader.Id, @fromBackingInt(@intCast(1))) });
     try testing.expectEqual(@as(usize, 0), MockBackend.getMaterialCallCount());
     try testing.expectEqual(@as(usize, 1), MockBackend.getDrawCallCount());
 }
@@ -2445,7 +2445,7 @@ test "Backend: shader setters are gated on the WHOLE surface, not their own decl
             return false;
         }
         pub fn createShaderMaterial(_: shader.Descriptor) !shader.Id {
-            return @enumFromInt(1);
+            return @fromBackingInt(@intCast(1));
         }
         pub fn setShaderParameter(_: shader.Id, _: []const u8, _: []const f32) !void {
             param_calls += 1;
@@ -2494,8 +2494,8 @@ test "Backend: shader setters are gated on the WHOLE surface, not their own decl
         const B = Backend(Disabled);
         try testing.expect(!B.shaderMaterialSupported());
         try testing.expectError(error.Unsupported, B.createShaderMaterial(.{ .shaders = .{ .spv = "compiled" } }));
-        try testing.expectError(error.Unsupported, B.setShaderParameter(@enumFromInt(1), "u_value", &.{0}));
-        try testing.expectError(error.Unsupported, B.setShaderTexture(@enumFromInt(1), "s_mask", .none));
+        try testing.expectError(error.Unsupported, B.setShaderParameter(@fromBackingInt(@intCast(1)), "u_value", &.{0}));
+        try testing.expectError(error.Unsupported, B.setShaderTexture(@fromBackingInt(@intCast(1)), "s_mask", .none));
         // The backend's setter bodies never ran — the gate held BEFORE forwarding.
         try testing.expectEqual(@as(usize, 0), Disabled.param_calls);
         try testing.expectEqual(@as(usize, 0), Disabled.texture_calls);
@@ -2548,8 +2548,8 @@ test "Backend: shader setters are gated on the WHOLE surface, not their own decl
         const B = Backend(Incomplete);
         try testing.expect(!@hasDecl(Incomplete, "createShaderMaterial"));
         try testing.expect(!B.shaderMaterialSupported());
-        try testing.expectError(error.Unsupported, B.setShaderParameter(@enumFromInt(1), "u_value", &.{0}));
-        try testing.expectError(error.Unsupported, B.setShaderTexture(@enumFromInt(1), "s_mask", .none));
+        try testing.expectError(error.Unsupported, B.setShaderParameter(@fromBackingInt(@intCast(1)), "u_value", &.{0}));
+        try testing.expectError(error.Unsupported, B.setShaderTexture(@fromBackingInt(@intCast(1)), "s_mask", .none));
         try testing.expectEqual(@as(usize, 0), Incomplete.param_calls);
         try testing.expectEqual(@as(usize, 0), Incomplete.texture_calls);
     }
@@ -3358,13 +3358,13 @@ test "texture ids: reserved zero values" {
     try std.testing.expectEqual(@as(u32, 0), BackendTextureId.none.toInt());
 }
 
-test "texture ids: toInt round-trips an explicit @enumFromInt" {
-    // `@enumFromInt` is the deliberate, greppable way to mint one (there is
+test "texture ids: toInt round-trips an explicit @fromBackingInt" {
+    // `@fromBackingInt` is the deliberate, greppable way to mint one (there is
     // no `from` helper) — the registry and deserialization use it.
-    const engine_handle: TextureId = @enumFromInt(1 << 31);
+    const engine_handle: TextureId = @fromBackingInt(@intCast(1 << 31));
     try std.testing.expectEqual(@as(u32, 1 << 31), engine_handle.toInt());
 
-    const backend_slot: BackendTextureId = @enumFromInt(2);
+    const backend_slot: BackendTextureId = @fromBackingInt(@intCast(2));
     try std.testing.expectEqual(@as(u32, 2), backend_slot.toInt());
 }
 

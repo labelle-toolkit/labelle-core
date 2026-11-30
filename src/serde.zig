@@ -28,14 +28,14 @@ pub fn writeComponent(
         .@"struct" => |s| {
             try writer.writeAll("{");
             var first = true;
-            inline for (s.fields) |field| {
-                if (comptime skipField(T, field.name)) continue;
+            inline for (s.field_names, s.field_types) |field_name, FieldType| {
+                if (comptime skipField(T, field_name)) continue;
                 if (!first) try writer.writeAll(",");
                 try writer.writeAll("\"");
-                try writer.writeAll(field.name);
+                try writer.writeAll(field_name);
                 try writer.writeAll("\": ");
-                const val = @field(value.*, field.name);
-                try writeComponent(field.type, &val, writer, skipField);
+                const val = @field(value.*, field_name);
+                try writeComponent(FieldType, &val, writer, skipField);
                 first = false;
             }
             try writer.writeAll("}");
@@ -77,19 +77,17 @@ pub fn readComponent(comptime T: type, value: std.json.Value, comptime skipField
         .@"struct" => |s| {
             const obj = value.object;
             var result: T = undefined;
-            inline for (s.fields) |field| {
-                if (comptime skipField(T, field.name)) {
-                    if (field.default_value_ptr) |dp| {
-                        const typed: *const field.type = @ptrCast(@alignCast(dp));
-                        @field(&result, field.name) = typed.*;
+            inline for (s.field_names, s.field_types, s.field_attrs) |field_name, FieldType, attrs| {
+                if (comptime skipField(T, field_name)) {
+                    if (comptime attrs.defaultValue(FieldType)) |default| {
+                        @field(&result, field_name) = default;
                     } else {
-                        @field(&result, field.name) = std.mem.zeroes(field.type);
+                        @field(&result, field_name) = std.mem.zeroes(FieldType);
                     }
-                } else if (obj.get(field.name)) |fv| {
-                    @field(&result, field.name) = try readComponent(field.type, fv, skipField);
-                } else if (field.default_value_ptr) |dp| {
-                    const typed: *const field.type = @ptrCast(@alignCast(dp));
-                    @field(&result, field.name) = typed.*;
+                } else if (obj.get(field_name)) |fv| {
+                    @field(&result, field_name) = try readComponent(FieldType, fv, skipField);
+                } else if (comptime attrs.defaultValue(FieldType)) |default| {
+                    @field(&result, field_name) = default;
                 } else {
                     return error.MissingField;
                 }
@@ -132,10 +130,10 @@ pub fn readComponentInto(comptime T: type, comp: *T, value: std.json.Value, comp
     switch (info) {
         .@"struct" => {
             const obj = value.object;
-            inline for (@typeInfo(T).@"struct".fields) |field| {
-                if (comptime skipField(T, field.name)) continue;
-                if (obj.get(field.name)) |fv| {
-                    @field(comp, field.name) = try readComponent(field.type, fv, skipField);
+            inline for (info.@"struct".field_names, info.@"struct".field_types) |field_name, FieldType| {
+                if (comptime skipField(T, field_name)) continue;
+                if (obj.get(field_name)) |fv| {
+                    @field(comp, field_name) = try readComponent(FieldType, fv, skipField);
                 }
             }
         },
@@ -322,7 +320,7 @@ pub fn readRefArrays(
 /// Extract the short name from a fully-qualified type name (last segment after '.').
 pub fn componentName(comptime T: type) []const u8 {
     const full = @typeName(T);
-    const idx = std.mem.lastIndexOfScalar(u8, full, '.') orelse return full;
+    const idx = std.mem.findScalarLast(u8, full, '.') orelse return full;
     return full[idx + 1 ..];
 }
 

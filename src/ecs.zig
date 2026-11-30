@@ -97,9 +97,9 @@ pub fn validateComponentTuple(comptime components: anytype) void {
     const info = @typeInfo(@TypeOf(components));
     if (info != .@"struct" or !info.@"struct".is_tuple)
         @compileError("query() expects a tuple of component types, e.g. .{Pos, Vel}");
-    inline for (info.@"struct".fields) |field| {
-        if (field.type != type)
-            @compileError("query() tuple elements must be types, got: " ++ @typeName(field.type));
+    inline for (info.@"struct".field_types) |FieldType| {
+        if (FieldType != type)
+            @compileError("query() tuple elements must be types, got: " ++ @typeName(FieldType));
     }
 }
 
@@ -107,10 +107,10 @@ pub fn validateComponentTuple(comptime components: anytype) void {
 /// Has .entity plus .comp_0, .comp_1, ... as mutable pointers.
 pub fn QueryResult(comptime EntityType: type, comptime components: anytype) type {
     comptime validateComponentTuple(components);
-    const fields_info = @typeInfo(@TypeOf(components)).@"struct".fields;
+    const fields_info = @typeInfo(@TypeOf(components)).@"struct".field_types;
     var field_names: [fields_info.len + 1][]const u8 = undefined;
     var field_types: [fields_info.len + 1]type = undefined;
-    var field_attrs: [fields_info.len + 1]std.builtin.Type.StructField.Attributes = undefined;
+    var field_attrs: [fields_info.len + 1]std.lang.Type.Struct.FieldAttributes = undefined;
     field_names[0] = "entity";
     field_types[0] = EntityType;
     field_attrs[0] = .{};
@@ -130,7 +130,7 @@ pub fn GenericQueryIterator(comptime BackendPtr: type, comptime EntityType: type
     comptime validateComponentTuple(components);
     return struct {
         backend: BackendPtr,
-        entities: std.ArrayListUnmanaged(EntityType),
+        entities: std.ArrayList(EntityType),
         index: usize,
         allocator: std.mem.Allocator,
 
@@ -143,7 +143,7 @@ pub fn GenericQueryIterator(comptime BackendPtr: type, comptime EntityType: type
                 self.index += 1;
 
                 var has_all = true;
-                inline for (@typeInfo(@TypeOf(components)).@"struct".fields, 0..) |_, i| {
+                inline for (0..components.len) |i| {
                     const T = components[i];
                     if (self.backend.getComponent(entity, T) == null) {
                         has_all = false;
@@ -154,7 +154,7 @@ pub fn GenericQueryIterator(comptime BackendPtr: type, comptime EntityType: type
 
                 var result: Result = undefined;
                 result.entity = entity;
-                inline for (@typeInfo(@TypeOf(components)).@"struct".fields, 0..) |_, i| {
+                inline for (0..components.len) |i| {
                     const T = components[i];
                     @field(result, std.fmt.comptimePrint("comp_{d}", .{i})) = self.backend.getComponent(entity, T).?;
                 }
@@ -175,9 +175,9 @@ fn validateComponentTupleLabeled(comptime tuple: anytype, comptime label: []cons
     const info = @typeInfo(T);
     if (info != .@"struct" or !info.@"struct".is_tuple)
         @compileError(label ++ " must be a tuple of component types, e.g. .{Pos, Vel}");
-    inline for (info.@"struct".fields) |field| {
-        if (field.type != type)
-            @compileError(label ++ " must contain types, found value of type " ++ @typeName(field.type));
+    inline for (info.@"struct".field_types) |FieldType| {
+        if (FieldType != type)
+            @compileError(label ++ " must contain types, found value of type " ++ @typeName(FieldType));
     }
 }
 
@@ -191,7 +191,7 @@ pub fn MockEcsBackend(comptime EntityType: type) type {
         next_id: EntityType = 1,
         alive: std.AutoHashMap(EntityType, void),
         storages: std.AutoHashMap(usize, *anyopaque),
-        cleanups: std.ArrayListUnmanaged(CleanupFn) = .empty,
+        cleanups: std.ArrayList(CleanupFn) = .empty,
         allocator: std.mem.Allocator,
 
         const Self = @This();
@@ -283,7 +283,7 @@ pub fn MockEcsBackend(comptime EntityType: type) type {
 
         /// Create a view iterating entities with the given include/exclude filters.
         pub fn view(self: *Self, comptime includes: anytype, comptime excludes: anytype) View(includes, excludes) {
-            var result: std.ArrayListUnmanaged(EntityType) = .empty;
+            var result: std.ArrayList(EntityType) = .empty;
             var it = self.alive.keyIterator();
             while (it.next()) |key_ptr| {
                 const entity = key_ptr.*;
@@ -314,7 +314,7 @@ pub fn MockEcsBackend(comptime EntityType: type) type {
 
         /// Query entities with direct component access.
         pub fn query(self: *Self, comptime components: anytype) QueryIterator(components) {
-            var entities: std.ArrayListUnmanaged(EntityType) = .empty;
+            var entities: std.ArrayList(EntityType) = .empty;
             var it = self.alive.keyIterator();
             while (it.next()) |key| {
                 entities.append(self.allocator, key.*) catch @panic("OOM");

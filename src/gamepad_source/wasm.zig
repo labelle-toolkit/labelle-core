@@ -76,8 +76,8 @@ const MAX_TRACKED = 16;
 
 const Tracked = struct {
     slot: u32 = 0,
-    guid: [16]u8 = [_]u8{0} ** 16,
-    name: [gamepad.NAME_CAPACITY:0]u8 = [_:0]u8{0} ** gamepad.NAME_CAPACITY,
+    guid: [16]u8 = @splat(0),
+    name: [gamepad.NAME_CAPACITY:0]u8 = @splat(0),
     name_len: u8 = 0,
     type_hint: gamepad.TypeHint = .unknown,
     in_use: bool = false,
@@ -89,7 +89,7 @@ const WasmSource = struct {
     var ring_tail: usize = 0;
     var ring_count: usize = 0;
 
-    var tracked: [MAX_TRACKED]Tracked = [_]Tracked{.{}} ** MAX_TRACKED;
+    var tracked: [MAX_TRACKED]Tracked = @splat(.{});
 
     /// Staging buffer the JS shim writes the UTF-8 `Gamepad.id` into before
     /// calling `labelle_gamepad_connected`.
@@ -235,7 +235,7 @@ fn labelle_gamepad_disconnected(index: u32) callconv(.c) void {
 /// only stable per-device key available; a controller keeps the same GUID
 /// across reconnects within a session.
 fn makeGuid(id: []const u8) [16]u8 {
-    var guid: [16]u8 = [_]u8{0} ** 16;
+    var guid: [16]u8 = @splat(0);
     // Two independent hashes fill the 16 bytes for a wider distribution.
     const lo = std.hash.Fnv1a_64.hash(id);
     var seeded: [1]u8 = .{0x5a};

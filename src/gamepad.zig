@@ -56,7 +56,7 @@ pub fn typeHintFromName(name: []const u8) TypeHint {
 }
 
 fn containsIgnoreCase(haystack: []const u8, needle: []const u8) bool {
-    return std.ascii.indexOfIgnoreCase(haystack, needle) != null;
+    return std.ascii.findIgnoreCase(haystack, needle) != null;
 }
 
 /// What kind of physical device produced the event. Distinguishes a real

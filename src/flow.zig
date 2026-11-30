@@ -365,13 +365,13 @@ pub fn CoercionReturn(comptime cfg: anytype) type {
         @compileError("Coercion `.impl` must be a function");
     }
     const fn_info = info.@"fn";
-    if (fn_info.params.len != 1) {
+    if (fn_info.param_types.len != 1) {
         @compileError(
             "Coercion `.impl` must take exactly one parameter (source value). " ++
                 "If your conversion needs game state, declare a FlowNode instead.",
         );
     }
-    const from_ty = fn_info.params[0].type orelse @compileError(
+    const from_ty = fn_info.param_types[0] orelse @compileError(
         "Coercion `.impl` parameter must have a concrete type (no `anytype` / `comptime`)",
     );
     const to_ty = fn_info.return_type orelse @compileError(

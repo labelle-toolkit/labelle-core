@@ -16,14 +16,14 @@ pub fn HookDispatcher(
     const Base = UnwrapReceiver(Receiver);
 
     comptime {
-        for (std.meta.declarations(Base)) |decl| {
-            if (!@hasField(PayloadUnion, decl.name)) {
-                if (@hasDecl(Base, decl.name)) {
-                    const DeclType = @TypeOf(@field(Base, decl.name));
+        for (std.meta.declarations(Base)) |decl_name| {
+            if (!@hasField(PayloadUnion, decl_name)) {
+                if (@hasDecl(Base, decl_name)) {
+                    const DeclType = @TypeOf(@field(Base, decl_name));
                     const info = @typeInfo(DeclType);
-                    if (info == .@"fn" and info.@"fn".params.len == 2) {
+                    if (info == .@"fn" and info.@"fn".param_types.len == 2) {
                         @compileError(
-                            "Handler '" ++ decl.name ++ "' in " ++ @typeName(Base) ++
+                            "Handler '" ++ decl_name ++ "' in " ++ @typeName(Base) ++
                                 " doesn't match any event in " ++ @typeName(PayloadUnion) ++
                                 ". Did you mean one of: " ++ fieldNames(PayloadUnion) ++ "?",
                         );
@@ -33,10 +33,10 @@ pub fn HookDispatcher(
         }
 
         if (options.exhaustive) {
-            for (std.meta.fields(PayloadUnion)) |field| {
-                if (!@hasDecl(Base, field.name)) {
+            for (@typeInfo(PayloadUnion).@"union".field_names) |field_name| {
+                if (!@hasDecl(Base, field_name)) {
                     @compileError(
-                        "Exhaustive mode: event '" ++ field.name ++ "' in " ++
+                        "Exhaustive mode: event '" ++ field_name ++ "' in " ++
                             @typeName(PayloadUnion) ++ " has no handler in " ++
                             @typeName(Base),
                     );
@@ -89,14 +89,14 @@ pub fn MergeHooks(
         @setEvalBranchQuota(10000);
         for (ReceiverTypes) |RT| {
             const Base = UnwrapReceiver(RT);
-            for (std.meta.declarations(Base)) |decl| {
-                if (@hasDecl(Base, decl.name)) {
-                    const DeclType = @TypeOf(@field(Base, decl.name));
+            for (std.meta.declarations(Base)) |decl_name| {
+                if (@hasDecl(Base, decl_name)) {
+                    const DeclType = @TypeOf(@field(Base, decl_name));
                     const info = @typeInfo(DeclType);
-                    if (info == .@"fn" and info.@"fn".params.len == 2) {
-                        if (!@hasField(PayloadUnion, decl.name)) {
+                    if (info == .@"fn" and info.@"fn".param_types.len == 2) {
+                        if (!@hasField(PayloadUnion, decl_name)) {
                             @compileError(
-                                "Handler '" ++ decl.name ++ "' in " ++ @typeName(Base) ++
+                                "Handler '" ++ decl_name ++ "' in " ++ @typeName(Base) ++
                                     " doesn't match any event in " ++ @typeName(PayloadUnion),
                             );
                         }
@@ -211,36 +211,33 @@ pub fn MergeHookPayloads(comptime unions: anytype) type {
     // alternative (every project's generated main.zig sets its own
     // quota) duplicates the workaround across the toolkit.
     @setEvalBranchQuota(20000);
-    const unions_info = @typeInfo(@TypeOf(unions));
 
     // Count total fields across all unions
     comptime var total_fields: usize = 0;
-    inline for (unions_info.@"struct".fields) |tuple_field| {
-        const U = @field(unions, tuple_field.name);
+    inline for (unions) |U| {
         const info = @typeInfo(U);
         if (info != .@"union") @compileError("MergeHookPayloads: expected union type, got " ++ @typeName(U));
-        total_fields += info.@"union".fields.len;
+        total_fields += info.@"union".field_names.len;
     }
 
     // Build merged fields array
     comptime var field_names: [total_fields][]const u8 = undefined;
     comptime var field_types: [total_fields]type = undefined;
-    comptime var field_attrs: [total_fields]std.builtin.Type.UnionField.Attributes = undefined;
+    comptime var field_attrs: [total_fields]std.lang.Type.Union.FieldAttributes = undefined;
     comptime var idx: usize = 0;
 
-    inline for (unions_info.@"struct".fields) |tuple_field| {
-        const U = @field(unions, tuple_field.name);
+    inline for (unions) |U| {
         const u_info = @typeInfo(U).@"union";
-        for (u_info.fields) |field| {
+        for (u_info.field_names, u_info.field_types, u_info.field_attrs) |field_name, FieldType, attrs| {
             // Check for duplicates
             for (field_names[0..idx]) |existing_name| {
-                if (std.mem.eql(u8, existing_name, field.name)) {
-                    @compileError("MergeHookPayloads: duplicate field '" ++ field.name ++ "' found in multiple unions");
+                if (std.mem.eql(u8, existing_name, field_name)) {
+                    @compileError("MergeHookPayloads: duplicate field '" ++ field_name ++ "' found in multiple unions");
                 }
             }
-            field_names[idx] = field.name;
-            field_types[idx] = field.type;
-            field_attrs[idx] = .{ .@"align" = field.alignment };
+            field_names[idx] = field_name;
+            field_types[idx] = FieldType;
+            field_attrs[idx] = attrs;
             idx += 1;
         }
     }
@@ -264,9 +261,9 @@ pub fn MergeHookPayloads(comptime unions: anytype) type {
 fn fieldNames(comptime T: type) []const u8 {
     comptime {
         var result: []const u8 = "";
-        for (std.meta.fields(T), 0..) |field, i| {
+        for (@typeInfo(T).@"union".field_names, 0..) |name, i| {
             if (i > 0) result = result ++ ", ";
-            result = result ++ field.name;
+            result = result ++ name;
         }
         return result;
     }

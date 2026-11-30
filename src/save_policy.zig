@@ -40,7 +40,7 @@ pub const SaveableOptions = struct {
 /// Returns a config struct with all save metadata. Validates that declared
 /// field names exist on the Owner struct at comptime.
 pub fn Saveable(comptime policy: SavePolicy, comptime Owner: type, comptime opts: SaveableOptions) type {
-    const fields = @typeInfo(Owner).@"struct".fields;
+    const fields = @typeInfo(Owner).@"struct".field_names;
 
     inline for (opts.entity_refs) |name| {
         if (!hasField(fields, name))
@@ -70,9 +70,9 @@ pub fn Saveable(comptime policy: SavePolicy, comptime Owner: type, comptime opts
     };
 }
 
-fn hasField(fields: []const std.builtin.Type.StructField, name: []const u8) bool {
-    for (fields) |f| {
-        if (std.mem.eql(u8, f.name, name)) return true;
+fn hasField(field_names: []const [:0]const u8, name: []const u8) bool {
+    for (field_names) |field_name| {
+        if (std.mem.eql(u8, field_name, name)) return true;
     }
     return false;
 }

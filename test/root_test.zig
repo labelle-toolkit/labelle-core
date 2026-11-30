@@ -301,7 +301,7 @@ test "MergeHookPayloads: merges two unions into one" {
     const Merged = MergeHookPayloads(.{ EnginePayload, PluginPayload });
 
     // Should have all 4 fields
-    const fields = @typeInfo(Merged).@"union".fields;
+    const fields = @typeInfo(Merged).@"union".field_names;
     try testing.expectEqual(4, fields.len);
 
     // Can construct and switch on merged values
@@ -1303,7 +1303,7 @@ test "FlowNode: minimal config (only impl) gets all defaults" {
     // `pins` defaults to `.{}` (empty anon-struct); we can introspect
     // it via @typeInfo. No fields means "every pin reflects from impl".
     const pins_info = @typeInfo(@TypeOf(node.pins));
-    try testing.expectEqual(@as(usize, 0), pins_info.@"struct".fields.len);
+    try testing.expectEqual(@as(usize, 0), pins_info.@"struct".field_names.len);
 
     // The marker decl is what the assembler will scan for.
     try testing.expect(@hasDecl(@TypeOf(node), "__is_labelle_flow_node"));
@@ -1730,7 +1730,7 @@ test "Coercions: convention marker is a struct" {
     // The `Coercions` decl in `flow.zig` is just a documentation
     // anchor — `@hasDecl(mod, "Coercions")` is the assembler's
     // contact point, same shape as `PinStyles`.
-    try testing.expectEqual(@typeInfo(Coercions).@"struct".fields.len, 0);
+    try testing.expectEqual(@typeInfo(Coercions).@"struct".field_names.len, 0);
 }
 
 // Compile-error sanitization: every check below documents the

@@ -176,9 +176,10 @@ const Udev = struct {
 
         var u: Udev = undefined;
         u.handle = handle;
-        inline for (@typeInfo(Udev).@"struct".fields) |f| {
-            if (comptime std.mem.eql(u8, f.name, "handle")) continue;
-            @field(u, f.name) = handle.lookup(f.type, f.name) orelse return null;
+        const udev_info = @typeInfo(Udev).@"struct";
+        inline for (udev_info.field_names, udev_info.field_types) |field_name, FieldType| {
+            if (comptime std.mem.eql(u8, field_name, "handle")) continue;
+            @field(u, field_name) = handle.lookup(FieldType, field_name) orelse return null;
         }
         return u;
     }

@@ -367,11 +367,11 @@ const MAX_TRACKED = 32;
 const Tracked = struct {
     /// udev `sysname`, e.g. "event7" — our stable per-node key for matching
     /// the `remove` action back to the slot we assigned on `add`.
-    sysname: [31:0]u8 = [_:0]u8{0} ** 31,
+    sysname: [31:0]u8 = @splat(0),
     sysname_len: u8 = 0,
     slot: u32 = 0,
-    guid: [16]u8 = [_]u8{0} ** 16,
-    name: [gamepad.NAME_CAPACITY:0]u8 = [_:0]u8{0} ** gamepad.NAME_CAPACITY,
+    guid: [16]u8 = @splat(0),
+    name: [gamepad.NAME_CAPACITY:0]u8 = @splat(0),
     name_len: u8 = 0,
     unavailable_reason: gamepad.UnavailableReason = .none,
     in_use: bool = false,
@@ -382,10 +382,10 @@ const Tracked = struct {
     fd: i32 = -1,
     /// Snapshot-and-edge button state, canonical-indexed (sdl_gamepad's
     /// model): `prev` is last frame's snapshot, `cur` is this frame's.
-    prev_buttons: [MAX_CANONICAL_BUTTON + 1]bool = [_]bool{false} ** (MAX_CANONICAL_BUTTON + 1),
-    cur_buttons: [MAX_CANONICAL_BUTTON + 1]bool = [_]bool{false} ** (MAX_CANONICAL_BUTTON + 1),
+    prev_buttons: [MAX_CANONICAL_BUTTON + 1]bool = @splat(false),
+    cur_buttons: [MAX_CANONICAL_BUTTON + 1]bool = @splat(false),
     /// Normalized axis values (sticks [-1,1], triggers [0,1]).
-    axes: [AXIS_COUNT]f32 = [_]f32{0} ** AXIS_COUNT,
+    axes: [AXIS_COUNT]f32 = @splat(0),
 
     fn sysnameSlice(self: *const Tracked) []const u8 {
         return self.sysname[0..self.sysname_len];
@@ -417,7 +417,7 @@ const LinuxSource = struct {
     var ring_tail: usize = 0; // next write
     var ring_count: usize = 0;
 
-    var tracked: [MAX_TRACKED]Tracked = [_]Tracked{.{}} ** MAX_TRACKED;
+    var tracked: [MAX_TRACKED]Tracked = @splat(.{});
 
     /// Monotonic timestamp of the last hotplug pump done by `update()`.
     /// Hotplug detection is deliberately throttled there (a controller
@@ -594,7 +594,7 @@ const LinuxSource = struct {
         // Zero-initialised: if the kernel underfills the bitmap (older/quirky
         // drivers can write fewer bytes than KEY_BITMAP_BYTES), the untouched
         // tail reads as "not pressed" rather than uninitialised stack garbage.
-        var bits: [KEY_BITMAP_BYTES]u8 = [_]u8{0} ** KEY_BITMAP_BYTES;
+        var bits: [KEY_BITMAP_BYTES]u8 = @splat(0);
         const rc = std.os.linux.ioctl(t.fd, EVIOCGKEY_IOCTL, @intFromPtr(&bits));
         if (std.os.linux.errno(rc) != .SUCCESS) return;
         for (tracked_key_codes) |code| {
@@ -892,7 +892,7 @@ const LinuxSource = struct {
     /// "no identity" and never matches (so distinct unidentifiable pads with
     /// no devnode and no udev ids aren't collapsed into one).
     fn findByGuid(guid: [16]u8) ?usize {
-        const zero = [_]u8{0} ** 16;
+        const zero: [16]u8 = @splat(0);
         if (std.mem.eql(u8, &guid, &zero)) return null;
         for (&tracked, 0..) |*t, i| {
             if (t.in_use and std.mem.eql(u8, &t.guid, &guid)) return i;
@@ -939,7 +939,7 @@ const LinuxSource = struct {
 /// FNV-1a hash of `phys` into the trailing 8 bytes so distinct virtual pads
 /// don't collide on an all-zero GUID.
 fn makeGuid(id: input_id, phys: []const u8) [16]u8 {
-    var guid: [16]u8 = [_]u8{0} ** 16;
+    var guid: [16]u8 = @splat(0);
     std.mem.writeInt(u16, guid[0..2], id.bustype, .little);
     std.mem.writeInt(u16, guid[4..6], id.vendor, .little);
     std.mem.writeInt(u16, guid[8..10], id.product, .little);
@@ -1041,7 +1041,7 @@ test "normalizeAxis: sticks to [-1,1], triggers to [0,1], degenerate range to 0"
 }
 
 test "bitmapHas reads evdev key bitmaps bit-correctly" {
-    var bits = [_]u8{0} ** KEY_BITMAP_BYTES;
+    var bits: [KEY_BITMAP_BYTES]u8 = @splat(0);
     bits[KEY_BTN_SOUTH / 8] |= @as(u8, 1) << @intCast(KEY_BTN_SOUTH % 8);
     try std.testing.expect(bitmapHas(&bits, KEY_BTN_SOUTH));
     try std.testing.expect(!bitmapHas(&bits, KEY_BTN_EAST));
@@ -1062,5 +1062,5 @@ test "findByGuid dedupes multiple event nodes of one physical pad" {
     try std.testing.expect(LinuxSource.findByGuid(guid) != null);
     // ...but an all-zero GUID is treated as "no identity" and never matches,
     // so unidentifiable pads aren't collapsed into one slot.
-    try std.testing.expectEqual(@as(?usize, null), LinuxSource.findByGuid([_]u8{0} ** 16));
+    try std.testing.expectEqual(@as(?usize, null), LinuxSource.findByGuid(@splat(0)));
 }

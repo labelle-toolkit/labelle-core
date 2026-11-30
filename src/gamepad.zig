@@ -112,7 +112,7 @@ pub const GamepadEvent = struct {
 
     /// Inline, NUL-terminated device name buffer. Use `setName`/`nameSlice`
     /// instead of touching these directly. Empty (`name_len == 0`) if unknown.
-    name: [NAME_CAPACITY:0]u8 = [_:0]u8{0} ** NAME_CAPACITY,
+    name: [NAME_CAPACITY:0]u8 = @splat(0),
     name_len: u8 = 0,
 
     /// Stable per-device identifier (e.g. SDL joystick GUID) where available.
@@ -165,7 +165,7 @@ pub const GamepadDescription = struct {
     slot: u32,
     connected: bool = false,
 
-    name: [NAME_CAPACITY:0]u8 = [_:0]u8{0} ** NAME_CAPACITY,
+    name: [NAME_CAPACITY:0]u8 = @splat(0),
     name_len: u8 = 0,
 
     guid: ?[16]u8 = null,
@@ -203,8 +203,8 @@ test "GamepadEvent is copy-only (no pointers/slices in layout)" {
 
 test "setName truncates to NAME_CAPACITY and stays NUL-terminated" {
     var ev = GamepadEvent{ .kind = .connected, .slot = 0 };
-    const long = "a" ** 200;
-    ev.setName(long);
+    const long: [200]u8 = @splat('a');
+    ev.setName(&long);
     try std.testing.expectEqual(@as(usize, NAME_CAPACITY), ev.nameSlice().len);
     try std.testing.expectEqual(@as(u8, 0), ev.name[NAME_CAPACITY]); // sentinel intact
 }

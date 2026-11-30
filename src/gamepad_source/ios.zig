@@ -210,7 +210,7 @@ const Controller = struct {
     source_class: gamepad.SourceClass = .unknown,
 };
 
-var tracked: [MAX_CONTROLLERS]Controller = [_]Controller{.{}} ** MAX_CONTROLLERS;
+var tracked: [MAX_CONTROLLERS]Controller = @splat(.{});
 var tracked_len: usize = 0;
 
 /// Monotonic slot allocator. Slots are never reused within a session so a

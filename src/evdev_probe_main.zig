@@ -66,7 +66,7 @@ pub fn main() void {
     const Src = platform.Source;
 
     // Last-printed axis values so we only log meaningful movements.
-    var last_axes: [MAX_SLOTS][AXIS_COUNT]f32 = [_][AXIS_COUNT]f32{[_]f32{0} ** AXIS_COUNT} ** MAX_SLOTS;
+    var last_axes: [MAX_SLOTS][AXIS_COUNT]f32 = @splat(@splat(0));
 
     var update_calls: u64 = 0;
     var update_total_ns: u64 = 0;

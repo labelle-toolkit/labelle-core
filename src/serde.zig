@@ -320,7 +320,7 @@ pub fn readRefArrays(
 /// Extract the short name from a fully-qualified type name (last segment after '.').
 pub fn componentName(comptime T: type) []const u8 {
     const full = @typeName(T);
-    const idx = std.mem.lastIndexOfScalar(u8, full, '.') orelse return full;
+    const idx = std.mem.findScalarLast(u8, full, '.') orelse return full;
     return full[idx + 1 ..];
 }
 

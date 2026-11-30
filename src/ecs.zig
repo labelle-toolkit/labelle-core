@@ -130,7 +130,7 @@ pub fn GenericQueryIterator(comptime BackendPtr: type, comptime EntityType: type
     comptime validateComponentTuple(components);
     return struct {
         backend: BackendPtr,
-        entities: std.ArrayListUnmanaged(EntityType),
+        entities: std.ArrayList(EntityType),
         index: usize,
         allocator: std.mem.Allocator,
 
@@ -191,7 +191,7 @@ pub fn MockEcsBackend(comptime EntityType: type) type {
         next_id: EntityType = 1,
         alive: std.AutoHashMap(EntityType, void),
         storages: std.AutoHashMap(usize, *anyopaque),
-        cleanups: std.ArrayListUnmanaged(CleanupFn) = .empty,
+        cleanups: std.ArrayList(CleanupFn) = .empty,
         allocator: std.mem.Allocator,
 
         const Self = @This();
@@ -283,7 +283,7 @@ pub fn MockEcsBackend(comptime EntityType: type) type {
 
         /// Create a view iterating entities with the given include/exclude filters.
         pub fn view(self: *Self, comptime includes: anytype, comptime excludes: anytype) View(includes, excludes) {
-            var result: std.ArrayListUnmanaged(EntityType) = .empty;
+            var result: std.ArrayList(EntityType) = .empty;
             var it = self.alive.keyIterator();
             while (it.next()) |key_ptr| {
                 const entity = key_ptr.*;
@@ -314,7 +314,7 @@ pub fn MockEcsBackend(comptime EntityType: type) type {
 
         /// Query entities with direct component access.
         pub fn query(self: *Self, comptime components: anytype) QueryIterator(components) {
-            var entities: std.ArrayListUnmanaged(EntityType) = .empty;
+            var entities: std.ArrayList(EntityType) = .empty;
             var it = self.alive.keyIterator();
             while (it.next()) |key| {
                 entities.append(self.allocator, key.*) catch @panic("OOM");

@@ -319,7 +319,7 @@ pub fn numericFits(comptime from: type, comptime to: type) bool {
 ///     };
 ///
 ///     fn bodyToEntityImpl(b: BodyId) EntityId {
-///         return @intFromEnum(b); // or a side-table lookup, etc.
+///         return @backingInt(b); // or a side-table lookup, etc.
 ///     }
 ///
 /// Discovery + emission mirror `FlowNodes` / `PinStyles`: the

@@ -59,7 +59,7 @@ pub fn VideoInterface(comptime Impl: type) type {
         pub inline fn drawFullscreen(id: u32, fit: VideoFit) void {
             // Pass the enum's tag so a backend in a module that doesn't import
             // core (e.g. the bgfx gfx module) needn't name the type.
-            if (@hasDecl(Impl, "drawVideoFullscreen")) Impl.drawVideoFullscreen(id, @intFromEnum(fit));
+            if (@hasDecl(Impl, "drawVideoFullscreen")) Impl.drawVideoFullscreen(id, @backingInt(fit));
         }
 
         /// True while the stream still has frames (false once it has ended). A

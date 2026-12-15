@@ -6,10 +6,10 @@
 //! Unlike render (one uniform `Backend` surface), window surfaces diverge by
 //! **run-loop model**, not just naming:
 //!   - a *loop* backend (raylib, bgfx) owns a `while (!shouldQuit())` loop;
-//!   - a *callback* backend (sokol, mobile, wasm) is pumped by the OS/browser and
+//!   - a *callback* backend (mobile, wasm) is pumped by the OS/browser and
 //!     has **no** `shouldQuit` to gate.
 //! Their per-frame shapes differ too — `beginFrame` returns a backend-specific
-//! pass token on sokol but `void` on raylib/bgfx. So a large *strict* surface is
+//! pass token on a callback backend but `void` on raylib/bgfx. So a large *strict* surface is
 //! impossible. Instead, like the input contract, the required core is tiny and
 //! reliably universal; everything loop-model-specific is **capability-gated**
 //! (`@hasDecl`) and discovered per backend (the splice manifest's `loop_style`

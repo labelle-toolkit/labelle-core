@@ -1,4 +1,4 @@
-//! Android gamepad event source (sokol/native) — **detection only**.
+//! Android gamepad event source (native) — **detection only**.
 //!
 //! Detects controller hotplug and identity via JNI, distinguishing TV
 //! "d-pad remotes" from real gamepads. This file implements DETECTION /
@@ -10,15 +10,15 @@
 //! Core does NOT link any backend symbol directly. The active backend adapter
 //! registers an `AndroidBackendContext` (see `src/android_backend.zig`) at
 //! startup; this file reaches the JNI layer exclusively through that context
-//! (labelle-core#310). The sokol backend, for example, wires the context to
-//! `sapp_android_get_native_activity()` and its `labelle_android_gamepad_*` C
+//! (labelle-core#310). The bgfx backend, for example, wires the context to
+//! `labelle_bgfx_get_native_activity()` and the `labelle_android_gamepad_*` C
 //! glue — but core never names those symbols. If no backend registers a
 //! context, the Android gamepad source is a graceful no-op (no link error, no
-//! fake stubs required from non-sokol backends).
+//! fake stubs required from other backends).
 //!
 //! The registered `get_native_activity` returns an `ANativeActivity*`. From
 //! there the backend's glue reaches:
-//!   - `ANativeActivity.env`   → JNIEnv* (the sokol main/Looper thread)
+//!   - `ANativeActivity.env`   → JNIEnv* (the app's main/Looper thread)
 //!   - `ANativeActivity.clazz` → the Activity object (a Context)
 //!
 //! With the JNIEnv we:
@@ -41,7 +41,7 @@
 //! ## Threading
 //!
 //! `InputDeviceListener` callbacks fire on the thread whose `Looper` was
-//! current at registration time (sokol's main/Looper thread). `pollEvents`
+//! current at registration time (the app's main/Looper thread). `pollEvents`
 //! is called from the engine's update thread. We marshal between them with
 //! a fixed-size, lock-protected ring buffer: callbacks `push`, `pollEvents`
 //! `drain`s. The buffer holds COPY-only `GamepadEvent`s, matching the
@@ -65,7 +65,7 @@ const GamepadDescription = source.GamepadDescription;
 
 // Backend-agnostic seam to the Android JNI layer (labelle-core#310). The active
 // backend registers an `AndroidBackendContext`; we route every native call
-// through it instead of linking sokol's `sapp_*` / `labelle_android_gamepad_*`
+// through it instead of linking backend-specific `labelle_android_gamepad_*`
 // symbols directly. No registered context → graceful no-op.
 const android_backend = @import("../android_backend.zig");
 
@@ -204,7 +204,7 @@ const jni = if (is_android) struct {
     // Rather than transcribe the whole 200+ entry table we declare the few
     // function pointers we need at their canonical offsets via the opaque
     // env + helper externs implemented in the JNI glue C file shipped by the
-    // assembler (see backends/sokol/src/android_gamepad_jni.c). Keeping the
+    // labelle-android-gamepad package (`src/android_gamepad_jni.c`). Keeping the
     // raw vtable walking in C avoids hand-maintaining the JNINativeInterface
     // struct in Zig and keeps this file ABI-robust across NDK versions.
     const JNIEnv = opaque {};
@@ -260,7 +260,7 @@ pub const Source = struct {
     /// Register the InputDeviceListener and enumerate existing devices, going
     /// through the backend-registered `AndroidBackendContext`. No-op off
     /// Android, and a graceful no-op on Android when no backend registered a
-    /// context (so non-sokol backends just get no gamepad, not a link error).
+    /// context (so backends without Android glue just get no gamepad, not a link error).
     pub fn init() void {
         // A plain `if (comptime !is_android) return;` would NOT stop the
         // compiler from semantically analyzing the body below on host targets.

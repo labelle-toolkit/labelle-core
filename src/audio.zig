@@ -117,7 +117,7 @@ pub fn audioSubSurfaceOf(comptime name: []const u8) AudioSubSurface {
 }
 
 /// Comptime-validated audio interface.
-/// The assembler provides the concrete Impl (raylib, sokol, miniaudio, etc.).
+/// The assembler provides the concrete Impl (raylib, miniaudio, etc.).
 /// Both engine and plugins use this for zero-cost dispatch.
 pub fn AudioInterface(comptime Impl: type) type {
     comptime assertAudio(Impl);

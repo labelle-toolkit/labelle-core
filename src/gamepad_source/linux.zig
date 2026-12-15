@@ -120,7 +120,7 @@ const FallbackSource = struct {
 // `zig build test` artifact can't satisfy (no `-ludev`, no `-fPIC`), and the
 // contract test in `root.zig` force-references `LinuxSource.init()` on a
 // native-Linux host — so the test build failed to link. dlopen keeps this
-// file link-clean on every build (test, cross-compile, sokol) while still
+// file link-clean on every build (test, cross-compile, backend) while still
 // using libudev at runtime when it's present. We avoid `@cImport` so the file
 // also parses without libudev headers on the (macOS) build host.
 

@@ -1,6 +1,6 @@
 //! Per-OS gamepad event source — **Wave 0 skeleton**.
 //!
-//! When a graphics/input backend (raylib, sdl, sokol, ...) declares NO
+//! When a graphics/input backend (raylib, sdl, bgfx, ...) declares NO
 //! `pollGamepadEvents`, the engine's fallback drains hotplug events from
 //! this comptime-selected OS source instead. Each platform owns exactly one
 //! file under `src/gamepad_source/`; Wave-1 agents fill in their single file

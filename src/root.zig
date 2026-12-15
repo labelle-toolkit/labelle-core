@@ -29,7 +29,7 @@ pub const gamepad_source = @import("gamepad_source/root.zig");
 // Backend-agnostic Android JNI seam (labelle-core#310). A backend adapter
 // registers its Android gamepad glue here at startup via
 // `core.registerAndroidBackend(...)`; core's Android gamepad source routes
-// through it instead of linking sokol's `sapp_*` symbols directly.
+// through it instead of linking backend-specific symbols directly.
 pub const android_backend = @import("android_backend.zig");
 
 // Re-exports

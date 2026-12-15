@@ -11,17 +11,17 @@
 //!   3. unregister the listener on teardown.
 //!
 //! Historically core hard-coded these as `extern` symbols (`sapp_*` /
-//! `labelle_android_gamepad_*`) provided by **sokol** at link time. That forced
-//! *every* backend (raylib, bgfx, ...) to export fake `sapp_*` stubs just so
-//! core would link on Android — a sokol-shaped dependency leaking into core.
+//! `labelle_android_gamepad_*`) provided by one specific backend at link time.
+//! That forced *every* other backend to export fake `sapp_*` stubs just so
+//! core would link on Android — a backend-shaped dependency leaking into core.
 //!
-//! This module breaks that coupling. Instead of linking against fixed sokol
+//! This module breaks that coupling. Instead of linking against fixed backend
 //! symbols, core asks for an `AndroidBackendContext` — a small vtable of C
 //! function pointers — that the active backend adapter **registers at startup**.
 //! Core then routes its JNI calls through whatever context was registered.
 //!
-//!   * sokol backend  → registers a context wired to `sapp_android_get_native_activity`
-//!                       and its `labelle_android_gamepad_*` C glue (Stage: sokol adapter).
+//!   * bgfx backend   → registers a context wired to `labelle_bgfx_get_native_activity`
+//!                       and the `labelle_android_gamepad_*` C glue.
 //!   * other backends → register a context if/when they support Android gamepads,
 //!                       or register nothing → core's Android gamepad source is a
 //!                       graceful no-op (no link error, no fake stubs needed).
@@ -46,7 +46,7 @@
 //! `registerAndroidBackend` concurrently with gamepad polling.
 //!
 //! All function pointers use the C calling convention (`callconv(.c)`) so a
-//! backend can wire them straight to C glue / sokol exports without a shim.
+//! backend can wire them straight to C glue / backend exports without a shim.
 
 /// Vtable the active backend hands to core so core can reach the Android JNI
 /// layer without linking any backend-specific symbol directly.

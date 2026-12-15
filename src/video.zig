@@ -8,7 +8,7 @@
 ///
 /// Video is an **optional capability**: unlike `AudioInterface`, it requires NO
 /// decls — every method is `@hasDecl`-gated and degrades to a no-op. So a
-/// backend that doesn't implement video (raylib/sokol today) still satisfies the
+/// backend that doesn't implement video (raylib today) still satisfies the
 /// interface; callers probe `supported()` (true iff the backend can open video)
 /// and otherwise skip the intro / show a static splash.
 ///

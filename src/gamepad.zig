@@ -4,7 +4,7 @@
 //! hotplug/event boundary. Everything here is intentionally COPY-only:
 //! `GamepadEvent` and `GamepadDescription` contain no borrowed slices or
 //! pointers, so they can be memcpy'd through a fixed-size ring buffer
-//! without lifetime concerns. Backends (raylib, sdl, sokol, ...) and the
+//! without lifetime concerns. Backends (raylib, sdl, bgfx, ...) and the
 //! per-OS `gamepad_source` modules produce these; the engine drains them.
 //!
 //! See labelle-toolkit/labelle-core#18.

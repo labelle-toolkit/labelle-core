@@ -80,8 +80,15 @@ pub fn removeInputEventListener(listener: InputEventListener) void {
 /// Called by the backend for each `AInputEvent`, before its own handling.
 /// Returns true when a listener consumed the event; the backend then reports
 /// it handled and skips its own path. With no listeners this returns false.
+///
+/// The event goes to the listeners registered when the dispatch starts. A
+/// listener that adds or removes listeners (itself included) during the
+/// dispatch changes only the next dispatch: no listener is skipped or called
+/// twice for this event.
 pub fn dispatchInputEvent(event: *AInputEvent) bool {
-    for (listeners[0..listener_count]) |l| {
+    const count = listener_count;
+    const snapshot = listeners;
+    for (snapshot[0..count]) |l| {
         if (l(event)) return true;
     }
     return false;
@@ -185,6 +192,122 @@ test "dispatchInputEvent: listeners run in order and the first consumer stops it
     S.n = 0;
     try testing.expect(!dispatchInputEvent(fakeEvent()));
     try testing.expectEqualSlices(u8, &.{1}, S.calls[0..S.n]);
+}
+
+test "dispatchInputEvent: a listener removing itself skips no one and repeats no one" {
+    reset();
+    defer reset();
+
+    const S = struct {
+        var calls: [8]u8 = undefined;
+        var n: usize = 0;
+        fn a(_: *AInputEvent) bool {
+            calls[n] = 1;
+            n += 1;
+            removeInputEventListener(&a);
+            return false;
+        }
+        fn b(_: *AInputEvent) bool {
+            calls[n] = 2;
+            n += 1;
+            return false;
+        }
+        fn c(_: *AInputEvent) bool {
+            calls[n] = 3;
+            n += 1;
+            return false;
+        }
+    };
+    S.n = 0;
+
+    try addInputEventListener(&S.a);
+    try addInputEventListener(&S.b);
+    try addInputEventListener(&S.c);
+    try testing.expect(!dispatchInputEvent(fakeEvent()));
+    try testing.expectEqualSlices(u8, &.{ 1, 2, 3 }, S.calls[0..S.n]);
+
+    // The removal applies from the next dispatch on.
+    S.n = 0;
+    try testing.expect(!dispatchInputEvent(fakeEvent()));
+    try testing.expectEqualSlices(u8, &.{ 2, 3 }, S.calls[0..S.n]);
+}
+
+test "dispatchInputEvent: after A removes itself, B still consumes the event" {
+    reset();
+    defer reset();
+
+    const S = struct {
+        var calls: [8]u8 = undefined;
+        var n: usize = 0;
+        fn a(_: *AInputEvent) bool {
+            calls[n] = 1;
+            n += 1;
+            removeInputEventListener(&a);
+            return false;
+        }
+        fn b(_: *AInputEvent) bool {
+            calls[n] = 2;
+            n += 1;
+            return true;
+        }
+        fn c(_: *AInputEvent) bool {
+            calls[n] = 3;
+            n += 1;
+            return false;
+        }
+    };
+    S.n = 0;
+
+    try addInputEventListener(&S.a);
+    try addInputEventListener(&S.b);
+    try addInputEventListener(&S.c);
+    try testing.expect(dispatchInputEvent(fakeEvent()));
+    try testing.expectEqualSlices(u8, &.{ 1, 2 }, S.calls[0..S.n]);
+}
+
+test "dispatchInputEvent: removing or adding another listener applies from the next dispatch" {
+    reset();
+    defer reset();
+
+    const S = struct {
+        var calls: [8]u8 = undefined;
+        var n: usize = 0;
+        fn a(_: *AInputEvent) bool {
+            calls[n] = 1;
+            n += 1;
+            removeInputEventListener(&b);
+            addInputEventListener(&d) catch unreachable;
+            return false;
+        }
+        fn b(_: *AInputEvent) bool {
+            calls[n] = 2;
+            n += 1;
+            return false;
+        }
+        fn c(_: *AInputEvent) bool {
+            calls[n] = 3;
+            n += 1;
+            return false;
+        }
+        fn d(_: *AInputEvent) bool {
+            calls[n] = 4;
+            n += 1;
+            return false;
+        }
+    };
+    S.n = 0;
+
+    try addInputEventListener(&S.a);
+    try addInputEventListener(&S.b);
+    try addInputEventListener(&S.c);
+    // This event still goes to A, B and C, each once; D isn't called yet.
+    try testing.expect(!dispatchInputEvent(fakeEvent()));
+    try testing.expectEqualSlices(u8, &.{ 1, 2, 3 }, S.calls[0..S.n]);
+
+    // Next dispatch: B is gone and D runs (A re-adding D is a no-op).
+    S.n = 0;
+    try testing.expect(!dispatchInputEvent(fakeEvent()));
+    try testing.expectEqualSlices(u8, &.{ 1, 3, 4 }, S.calls[0..S.n]);
 }
 
 test "addInputEventListener: duplicates are ignored, the list is bounded" {

@@ -1,5 +1,19 @@
 //! Backend-agnostic Android JNI seam (labelle-core#310, Stage 1).
 //!
+//! **Deprecated; removed in core v4.** It still works: backends that register
+//! a context keep working, and `android.nativeActivity()` falls back to this
+//! context's `get_native_activity` when no provider is set. New code that only
+//! needs the activity or raw input uses `android.zig` (labelle-core#89):
+//! `nativeActivity()`, `setNativeActivityProvider` and the `AInputEvent`
+//! listeners.
+//!
+//! **Keep registering this context for Android gamepad support.** Core's
+//! Android gamepad source still reads it (`gamepad_init`/`gamepad_shutdown`),
+//! and is inert without it. A backend that only calls
+//! `setNativeActivityProvider` gets no gamepad events. Register both until
+//! gamepad support moves to the labelle-gamepad plugin and core v4 removes
+//! this file.
+//!
 //! ## Why this exists
 //!
 //! Core's Android gamepad source (`gamepad_source/android.zig`) needs three
@@ -50,6 +64,10 @@
 
 /// Vtable the active backend hands to core so core can reach the Android JNI
 /// layer without linking any backend-specific symbol directly.
+///
+/// Deprecated; removed in core v4. For the activity alone, use
+/// `android.setNativeActivityProvider`; Android gamepad support still needs
+/// this registration until then (see the file header).
 pub const AndroidBackendContext = struct {
     /// Return the running `ANativeActivity*` (as an opaque pointer), or `null`
     /// if no Activity is available yet. Core treats `null` as "nothing to bind".
@@ -72,6 +90,10 @@ var registered: ?AndroidBackendContext = null;
 /// Register the active backend's Android JNI seam. Call once at startup, before
 /// the gamepad source initializes. The pointers must outlive the process. A
 /// later call overwrites the previous registration (last writer wins).
+///
+/// Deprecated; removed in core v4. For the activity alone, use
+/// `android.setNativeActivityProvider`; Android gamepad support still needs
+/// this registration until then (see the file header).
 pub fn registerAndroidBackend(ctx: AndroidBackendContext) void {
     registered = ctx;
 }

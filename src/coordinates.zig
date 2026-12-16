@@ -4,7 +4,7 @@
 /// Game code always works in Y-up coordinates. Transforms between Y-up (game)
 /// and Y-down (screen/render) happen at render and input boundaries only.
 ///
-/// Backend implementations (raylib, bgfx, SDL, etc.) use screen coordinates
+/// Backend implementations (bgfx, wgpu, SDL, etc.) use screen coordinates
 /// (Y-down, origin at top-left). The helpers below convert between the two.
 
 const position = @import("position.zig");

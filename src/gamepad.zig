@@ -4,7 +4,7 @@
 //! hotplug/event boundary. Everything here is intentionally COPY-only:
 //! `GamepadEvent` and `GamepadDescription` contain no borrowed slices or
 //! pointers, so they can be memcpy'd through a fixed-size ring buffer
-//! without lifetime concerns. Backends (raylib, sdl, bgfx, ...) and the
+//! without lifetime concerns. Backends (sdl, bgfx, ...) and the
 //! per-OS `gamepad_source` modules produce these; the engine drains them.
 //!
 //! See labelle-toolkit/labelle-core#18.
@@ -29,7 +29,7 @@ pub const TypeHint = enum(u8) {
 /// Best-guess vendor family from a human-readable device name string.
 ///
 /// Shared name→type classifier for any source that only has a name to go on
-/// (Android `InputDevice.getName()`, raylib's `GetGamepadName`, the WebGamepad
+/// (Android `InputDevice.getName()`, the SDL controller name, the WebGamepad
 /// `id` string). Backends with a stable USB vendor id (Linux evdev, iOS GC
 /// profile) should classify from that instead — this is the name-only path.
 ///
@@ -98,7 +98,7 @@ pub const UnavailableReason = enum(u8) {
 /// stay un-advanced so the undelivered edge RE-FIRES on the next drain —
 /// never silently drop a transition because `out` had no room.
 ///
-/// Rationale: three independent backends (raylib #246, iOS #251, engine FIFO
+/// Rationale: three independent producers (desktop #246, iOS #251, engine FIFO
 /// #610) all made the same slip — advancing the seen-state even when the
 /// out-buffer was full, losing the transition forever. Producers must treat
 /// "written to `out`" as the sole commit point for acking an edge.

@@ -3,7 +3,7 @@
 //! Detection answers "what controllers are plugged in, and when do they
 //! appear/disappear?" via libudev hotplug. The state surface (`update` /
 //! `isAvailable` / `isButtonDown` / `isButtonPressed` / `axisValue`) mirrors
-//! `backends/sdl_gamepad`'s `Source` exactly — canonical raylib-compatible
+//! `backends/sdl_gamepad`'s `Source` exactly — canonical engine
 //! numbering, sticks [-1,1], triggers [0,1], synthesized analog-trigger
 //! buttons, per-slot snapshot-and-edge model — so Linux desktop gamepad can
 //! eventually run on this source with no SDL link. Each tracked pad keeps
@@ -225,7 +225,7 @@ fn EVIOCGABS(abs_code: u32) u32 {
     return (2 << 30) | (@sizeOf(input_absinfo) << 16) | (@as(u32, 'E') << 8) | (0x40 + abs_code);
 }
 
-// ── Canonical numbering (raylib-compatible) ─────────────────────────────
+// ── Canonical numbering (engine ABI) ────────────────────────────────────
 // Mirrors `backends/sdl_gamepad`'s `Button`/`Axis` exactly (core#33: the
 // Linux state surface must be interchangeable with the SDL source).
 
@@ -519,7 +519,7 @@ const LinuxSource = struct {
 
     // ── State surface (core#33) ────────────────────────────────────────
     // Mirrors backends/sdl_gamepad's Source: per-frame snapshot-and-edge
-    // model, canonical raylib-compatible numbering, sticks [-1,1],
+    // model, canonical engine numbering, sticks [-1,1],
     // triggers [0,1], synthesized analog-trigger buttons. All on the
     // caller's thread — no background threads (wasm and friends don't
     // have them, and input must be sampled on the game thread anyway).

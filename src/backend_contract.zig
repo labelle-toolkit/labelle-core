@@ -437,7 +437,7 @@ pub const TextureId = enum(u32) {
 
 /// A backend's OWN texture identifier — the value that backend's internal
 /// tables are keyed by (labelle-bgfx's `texture_handles[id]`,
-/// raylib's GL name). Carried in the backend's `Texture`
+/// a GL backend's texture name). Carried in the backend's `Texture`
 /// struct and accepted by backend-native accessors such as
 /// `nativeTextureHandle`.
 ///
@@ -974,7 +974,7 @@ pub fn Backend(comptime Impl: type) type {
         ///     one triangle). `len == 3 * numTris`.
         ///
         /// OPTIONAL primitive: a backend opts in by declaring `pub fn
-        /// drawMesh(...)`. Backends that don't (raylib/wgpu/sdl today)
+        /// drawMesh(...)`. Backends that don't (wgpu/sdl today)
         /// omit it and this wrapper compiles to a no-op — adding it is
         /// non-breaking, so `DRAW_CONTRACT_VERSION` does NOT bump. The bgfx
         /// implementation lands in a follow-up (labelle-gfx#290).
@@ -1536,7 +1536,7 @@ pub fn Backend(comptime Impl: type) type {
         /// directly to the design canvas) can omit `designToPhysical`
         /// — this wrapper falls back to identity so the call still
         /// compiles and produces correct results when design ==
-        /// physical. Raylib uses the fallback today.
+        /// physical.
         ///
         /// [1]: https://github.com/labelle-toolkit/labelle-gfx/issues/253
         pub inline fn designToPhysical(pos: Vector2) Vector2 {

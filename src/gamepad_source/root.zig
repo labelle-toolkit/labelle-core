@@ -1,6 +1,6 @@
 //! Per-OS gamepad event source — **Wave 0 skeleton**.
 //!
-//! When a graphics/input backend (raylib, sdl, bgfx, ...) declares NO
+//! When a graphics/input backend (sdl, bgfx, ...) declares NO
 //! `pollGamepadEvents`, the engine's fallback drains hotplug events from
 //! this comptime-selected OS source instead. Each platform owns exactly one
 //! file under `src/gamepad_source/`; Wave-1 agents fill in their single file
@@ -54,7 +54,7 @@ pub const SourceClass = gamepad.SourceClass;
 pub const TypeHint = gamepad.TypeHint;
 /// Re-exported so per-OS source files can derive a `TypeHint` from a device
 /// name (the name-only classification path) through `@import("root.zig")`
-/// without reaching back into `../gamepad.zig`. Shared so Android, raylib and
+/// without reaching back into `../gamepad.zig`. Shared so Android, SDL and
 /// the web source classify identical name strings the same way (#270).
 pub const typeHintFromName = gamepad.typeHintFromName;
 

@@ -88,7 +88,7 @@ const StubSource = struct {
 
 // ── Objective-C runtime primitives ────────────────────────────────
 //
-// Same `@extern`-to-libobjc pattern the sokol/raylib backends already use for
+// Same `@extern`-to-libobjc pattern the sokol backend already uses for
 // Metal/IOSurface interop. libobjc's `objc_msgSend` is variadic in C; each
 // distinct call-site signature gets its own typed `@extern` alias so the Zig
 // call has a concrete prototype.
@@ -412,12 +412,12 @@ fn toLower(c: u8) u8 {
 
 // ── State query bridge for the input backend ───────────────────────
 //
-// Button / axis numbering follows the engine's canonical raylib-compatible
+// Button / axis numbering follows the engine's canonical (fixed, ABI)
 // `GamepadButton` / `GamepadAxis` enums (input_types.zig). The sokol input
 // backend forwards its `(gamepad_id, button)` / `(gamepad_id, axis)` u32 pairs
 // straight to these symbols.
 
-/// Engine/raylib `GamepadButton` values.
+/// Engine `GamepadButton` values.
 const Button = enum(u32) {
     unknown = 0,
     left_face_up = 1, // dpad up
@@ -440,7 +440,7 @@ const Button = enum(u32) {
     _,
 };
 
-/// Engine/raylib `GamepadAxis` values.
+/// Engine `GamepadAxis` values.
 const Axis = enum(u32) {
     left_x = 0,
     left_y = 1,

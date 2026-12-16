@@ -63,7 +63,7 @@ pub fn assertInput(comptime Impl: type) void {
 }
 
 /// Comptime-validated input interface.
-/// The assembler provides the concrete Impl (raylib, bgfx, etc.).
+/// The assembler provides the concrete Impl (bgfx, wgpu, etc.).
 /// Both engine and plugins use this for zero-cost dispatch.
 ///
 /// **Coordinate convention:** Mouse and touch positions returned by backend

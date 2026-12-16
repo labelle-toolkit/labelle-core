@@ -1,5 +1,11 @@
 //! Backend-agnostic Android JNI seam (labelle-core#310, Stage 1).
 //!
+//! **Deprecated; removed in core v4.** It still works: backends that register
+//! a context keep working, and `android.nativeActivity()` falls back to this
+//! context's `get_native_activity` when no provider is set. New code uses
+//! `android.zig` (labelle-core#89): `nativeActivity()`,
+//! `setNativeActivityProvider` and the `AInputEvent` listeners.
+//!
 //! ## Why this exists
 //!
 //! Core's Android gamepad source (`gamepad_source/android.zig`) needs three
@@ -50,6 +56,8 @@
 
 /// Vtable the active backend hands to core so core can reach the Android JNI
 /// layer without linking any backend-specific symbol directly.
+///
+/// Deprecated; removed in core v4. Use `android.setNativeActivityProvider`.
 pub const AndroidBackendContext = struct {
     /// Return the running `ANativeActivity*` (as an opaque pointer), or `null`
     /// if no Activity is available yet. Core treats `null` as "nothing to bind".
@@ -72,6 +80,8 @@ var registered: ?AndroidBackendContext = null;
 /// Register the active backend's Android JNI seam. Call once at startup, before
 /// the gamepad source initializes. The pointers must outlive the process. A
 /// later call overwrites the previous registration (last writer wins).
+///
+/// Deprecated; removed in core v4. Use `android.setNativeActivityProvider`.
 pub fn registerAndroidBackend(ctx: AndroidBackendContext) void {
     registered = ctx;
 }

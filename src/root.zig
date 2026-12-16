@@ -26,10 +26,12 @@ pub const serde = @import("serde.zig");
 pub const flow = @import("flow.zig");
 pub const gamepad = @import("gamepad.zig");
 pub const gamepad_source = @import("gamepad_source/root.zig");
-// Backend-agnostic Android JNI seam (labelle-core#310). A backend adapter
-// registers its Android gamepad glue here at startup via
-// `core.registerAndroidBackend(...)`; core's Android gamepad source routes
-// through it instead of linking backend-specific symbols directly.
+// Generic Android seam (labelle-core#89): `android.nativeActivity()` and the
+// raw `AInputEvent` listeners a plugin taps.
+pub const android = @import("android.zig");
+// Deprecated (removed in core v4): the backend-specific Android JNI seam
+// (labelle-core#310). Use `android` for the activity; new code shouldn't
+// register gamepad glue here.
 pub const android_backend = @import("android_backend.zig");
 
 // Re-exports
@@ -83,6 +85,7 @@ pub const GamepadUnavailableReason = gamepad.UnavailableReason;
 
 // Android backend seam re-exports (core#310) so engine + backend adapters can
 // call `core.registerAndroidBackend(ctx)` without reaching into the submodule.
+// Deprecated with `android_backend` (removed in core v4).
 pub const AndroidBackendContext = android_backend.AndroidBackendContext;
 pub const registerAndroidBackend = android_backend.registerAndroidBackend;
 
@@ -276,6 +279,7 @@ pub fn EntityInfo(comptime Entity: type) type {
 // Add a line here when a `src/*.zig` gains its first inline test.
 test {
     _ = @import("shader_material.zig");
+    _ = @import("android.zig");
     _ = @import("android_backend.zig");
     _ = @import("gamepad.zig");
     _ = @import("save_policy.zig");

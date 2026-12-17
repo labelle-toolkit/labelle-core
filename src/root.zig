@@ -29,6 +29,9 @@ pub const gamepad_source = @import("gamepad_source/root.zig");
 // Generic Android seam (labelle-core#89): `android.nativeActivity()` and the
 // raw `AInputEvent` listeners a plugin taps.
 pub const android = @import("android.zig");
+// Platform provider / renderer boundary (labelle-core#93): the native
+// surface lifecycle and optional platform services.
+pub const platform = @import("platform.zig");
 // Deprecated (removed in core v4): the backend-specific Android JNI seam
 // (labelle-core#310). Use `android` for the activity; new code shouldn't
 // register gamepad glue here.
@@ -280,6 +283,7 @@ pub fn EntityInfo(comptime Entity: type) type {
 test {
     _ = @import("shader_material.zig");
     _ = @import("android.zig");
+    _ = @import("platform.zig");
     _ = @import("android_backend.zig");
     _ = @import("gamepad.zig");
     _ = @import("save_policy.zig");

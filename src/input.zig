@@ -1,28 +1,21 @@
-const gamepad = @import("gamepad.zig");
-
-/// Cross-backend gamepad event/diagnostic value types. Re-exported here so
-/// callers can reach them via `input.GamepadEvent` etc.
-pub const GamepadEvent = gamepad.GamepadEvent;
-pub const GamepadDescription = gamepad.GamepadDescription;
-pub const GamepadSourceClass = gamepad.SourceClass;
-pub const GamepadTypeHint = gamepad.TypeHint;
-pub const GamepadUnavailableReason = gamepad.UnavailableReason;
-
 // ── Input contract (formalized — mirrors backend_contract.zig) ──────────────
 //
 // The duck-typed `@hasDecl` checks `InputInterface` made inline, lifted into the
 // same shape the render `Backend` contract uses: a required-decls array + a
 // `missingInputDecls` query + an `assertInput` gate. Input is intentionally MORE
 // permissive than render — only the keyboard core is required; mouse/touch/
-// gamepad/gesture stay OPTIONAL (a headless or remote-only backend declares
+// gesture stay OPTIONAL (a headless or remote-only backend declares
 // none, and `InputInterface`'s `@hasDecl` fallbacks return 0/false).
 
 /// Contract-version integer for the input surface (labelle-assembler#453, RFC
 /// §"Versioning"). MONOTONIC, NOT semver: bump by 1 only on a BREAKING change to
 /// the required input decl set (`required_input_decls`) or the signatures of the
 /// required/capability-gated methods. Adding a new `@hasDecl`-gated optional
-/// capability (mouse/touch/gamepad/gesture) is non-breaking and does NOT bump
-/// it. A backend declares the version it targets; the assembler-generated
+/// capability (mouse/touch/gesture) is non-breaking and does NOT bump it.
+/// Removing the optional gamepad capability in core 4.0.0 (labelle-core#90)
+/// did not bump it either: no required decl or signature changed, and a
+/// backend that still declares the gamepad methods keeps compiling (nothing
+/// calls them). A backend declares the version it targets; the assembler-generated
 /// adapter asserts `N == M` — that emit is a deferred follow-up, this constant
 /// is its ABI home.
 pub const INPUT_CONTRACT_VERSION: u32 = 1;
@@ -145,62 +138,6 @@ pub fn InputInterface(comptime Impl: type) type {
             return 0;
         }
 
-        // ── Gamepad ───────────────────────────────────────────────
-
-        pub inline fn isGamepadAvailable(gamepad_id: u32) bool {
-            if (@hasDecl(Impl, "isGamepadAvailable")) return Impl.isGamepadAvailable(gamepad_id);
-            return false;
-        }
-
-        pub inline fn isGamepadButtonDown(gamepad_id: u32, button: u32) bool {
-            if (@hasDecl(Impl, "isGamepadButtonDown")) return Impl.isGamepadButtonDown(gamepad_id, button);
-            return false;
-        }
-
-        pub inline fn isGamepadButtonPressed(gamepad_id: u32, button: u32) bool {
-            if (@hasDecl(Impl, "isGamepadButtonPressed")) return Impl.isGamepadButtonPressed(gamepad_id, button);
-            return false;
-        }
-
-        pub inline fn getGamepadAxisValue(gamepad_id: u32, axis: u32) f32 {
-            if (@hasDecl(Impl, "getGamepadAxisValue")) return Impl.getGamepadAxisValue(gamepad_id, axis);
-            return 0;
-        }
-
-        // ── Gamepad hotplug events (Phase 0 contract, core#18) ───────
-        //
-        // Backends declare these to source connect/disconnect events and a
-        // diagnostic device list. Both are COPY-only (see gamepad.zig). When
-        // a backend declares neither, the fallbacks return 0 — preserving
-        // today's "nothing happens" behavior. The engine's own fallback may
-        // instead route to `gamepad_source` (the per-OS skeleton) when a
-        // backend has no `pollGamepadEvents`.
-
-        /// Drain pending hotplug (connect/disconnect) events into `out`.
-        /// Returns the number of events written (never more than `out.len`).
-        /// A backend Impl declares: `pub fn pollGamepadEvents(out: []GamepadEvent) usize`.
-        ///
-        /// Edge-ack invariant (core#24): the Impl must advance/ack a
-        /// connect/disconnect edge ONLY once it has written that event to
-        /// `out`. When `out` fills before an edge is emitted, the Impl must
-        /// leave its per-slot "previously seen" state un-advanced so the
-        /// undelivered edge re-fires on the next drain — never drop a
-        /// transition just because the buffer was full. See `GamepadEvent`.
-        pub inline fn pollGamepadEvents(out: []GamepadEvent) usize {
-            if (@hasDecl(Impl, "pollGamepadEvents")) return Impl.pollGamepadEvents(out);
-            return 0;
-        }
-
-        /// Enumerate currently-visible devices for diagnostics/logging,
-        /// including an `unavailable_reason` for devices that are detected
-        /// but cannot be opened (e.g. Linux permission denied).
-        /// Returns the number of descriptions written (never more than `out.len`).
-        /// A backend Impl declares: `pub fn describeGamepads(out: []GamepadDescription) usize`.
-        pub inline fn describeGamepads(out: []GamepadDescription) usize {
-            if (@hasDecl(Impl, "describeGamepads")) return Impl.describeGamepads(out);
-            return 0;
-        }
-
         // ── Gestures ─────────────────────────────────────────────
 
         /// Poll/update gesture recognition state. Mobile backends with
@@ -226,8 +163,4 @@ pub const StubInput = struct {
     pub fn getTouchX(_: u32) f32 { return 0; }
     pub fn getTouchY(_: u32) f32 { return 0; }
     pub fn getTouchId(_: u32) u64 { return 0; }
-    pub fn isGamepadAvailable(_: u32) bool { return false; }
-    pub fn isGamepadButtonDown(_: u32, _: u32) bool { return false; }
-    pub fn isGamepadButtonPressed(_: u32, _: u32) bool { return false; }
-    pub fn getGamepadAxisValue(_: u32, _: u32) f32 { return 0; }
 };

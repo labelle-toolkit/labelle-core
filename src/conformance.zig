@@ -50,7 +50,7 @@
 //!     synthesize a key/button press, so edge-vs-held semantics
 //!     (`isKeyPressed` vs `isKeyDown`) cannot be verified for an arbitrary
 //!     backend host-side. We verify the universally-checkable invariants
-//!     (fallback defaults, gamepad buffer-bound safety) instead.
+//!     (fallback defaults) instead.
 //!   - **Audio has no `DeviceSink`/mixer contract** in labelle-core today
 //!     (only `AudioInterface`), and no host audio device — so mixer/level
 //!     invariants aren't expressible. We verify id/handle + fallback semantics.
@@ -71,8 +71,6 @@ const Backend = backend_contract.Backend;
 const Window = window_contract.Window;
 const InputInterface = input_mod.InputInterface;
 const AudioInterface = audio_mod.AudioInterface;
-const GamepadEvent = input_mod.GamepadEvent;
-const GamepadDescription = input_mod.GamepadDescription;
 
 // ── embedded fixtures ────────────────────────────────────────────────────────
 
@@ -629,9 +627,7 @@ pub fn runWindowSuite(comptime Impl: type) !void {
 /// Behavioral conformance for the input contract (`InputInterface(Impl)`).
 ///
 /// BEHAVIORAL (asserted): the fallback defaults for every optional capability
-/// the `Impl` does NOT declare (mouse/touch/wheel/gamepad return 0/false), and
-/// the gamepad hotplug buffer-bound safety invariant (never write past `out`,
-/// return 0 for an empty buffer).
+/// the `Impl` does NOT declare (mouse/touch/wheel return 0/false).
 ///
 /// SHAPE-ONLY / OUT-OF-SCOPE: edge-vs-held key semantics (`isKeyPressed` vs
 /// `isKeyDown`) — the contract has no state-injection seam, so we cannot
@@ -660,26 +656,6 @@ pub fn runInputSuite(comptime Impl: type) !void {
     if (comptime !@hasDecl(Impl, "getTouchX")) try testing.expectEqual(@as(f32, 0), I.getTouchX(0));
     if (comptime !@hasDecl(Impl, "getTouchY")) try testing.expectEqual(@as(f32, 0), I.getTouchY(0));
     if (comptime !@hasDecl(Impl, "getTouchId")) try testing.expectEqual(@as(u64, 0), I.getTouchId(0));
-    if (comptime !@hasDecl(Impl, "isGamepadAvailable")) try testing.expect(!I.isGamepadAvailable(0));
-    if (comptime !@hasDecl(Impl, "isGamepadButtonDown")) try testing.expect(!I.isGamepadButtonDown(0, 0));
-    if (comptime !@hasDecl(Impl, "isGamepadButtonPressed")) try testing.expect(!I.isGamepadButtonPressed(0, 0));
-    if (comptime !@hasDecl(Impl, "getGamepadAxisValue")) try testing.expectEqual(@as(f32, 0), I.getGamepadAxisValue(0, 0));
-
-    // ── Gamepad hotplug buffer-bound safety (BEHAVIORAL) ──
-    // Universal invariant regardless of declared capability: an empty output
-    // buffer drains 0, and a poll never claims more events than the buffer
-    // holds (a backend writing past `out` is memory-unsafe).
-    {
-        var empty: [0]GamepadEvent = undefined;
-        try testing.expectEqual(@as(usize, 0), I.pollGamepadEvents(&empty));
-        var buf: [4]GamepadEvent = undefined;
-        try testing.expect(I.pollGamepadEvents(&buf) <= buf.len);
-
-        var dempty: [0]GamepadDescription = undefined;
-        try testing.expectEqual(@as(usize, 0), I.describeGamepads(&dempty));
-        var dbuf: [4]GamepadDescription = undefined;
-        try testing.expect(I.describeGamepads(&dbuf) <= dbuf.len);
-    }
 
     // ── updateGestures is no-op-safe (SHAPE-ONLY smoke) ──
     I.updateGestures(0.016);

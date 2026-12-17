@@ -11,11 +11,9 @@
 //!   * it offers every `AInputEvent` to `dispatchInputEvent` before its own
 //!     handling, skipping that handling when a listener consumed the event.
 //!
-//! ## Compatibility
-//!
-//! `nativeActivity()` falls back to the deprecated `AndroidBackendContext`
-//! (`android_backend.zig`) when no provider is set, so backends that only
-//! register that context keep working unchanged.
+//! The deprecated backend-specific seam (`android_backend`,
+//! `registerAndroidBackend`) is gone since core 4.0.0 (labelle-core#90): a
+//! backend registers a provider here instead.
 //!
 //! ## Threading
 //!
@@ -23,7 +21,6 @@
 //! same thread the NativeActivity glue delivers input on. Nothing here locks.
 
 const std = @import("std");
-const android_backend = @import("android_backend.zig");
 
 /// The NDK's `AInputEvent` (android/input.h), opaque. A backend with its own
 /// opaque declaration passes it through `@ptrCast`.
@@ -50,11 +47,9 @@ pub fn setNativeActivityProvider(p: NativeActivityProvider) void {
 }
 
 /// The running `ANativeActivity*` as an opaque pointer, or null when no
-/// backend provides one (or the activity doesn't exist yet). Uses the
-/// provider when one is set, else the deprecated `AndroidBackendContext`.
+/// backend provides one (or the activity doesn't exist yet).
 pub fn nativeActivity() ?*anyopaque {
     if (provider) |p| return p();
-    if (android_backend.get()) |ctx| return ctx.get_native_activity();
     return null;
 }
 
@@ -113,38 +108,20 @@ fn fakeEvent() *AInputEvent {
 
 test "nativeActivity: null with nothing registered" {
     reset();
-    android_backend.reset();
     defer reset();
     try testing.expect(nativeActivity() == null);
 }
 
-test "nativeActivity: the provider wins over the deprecated context" {
+test "nativeActivity: the provider's activity" {
     reset();
-    android_backend.reset();
     defer reset();
-    defer android_backend.reset();
 
     const S = struct {
         var a: u8 = 0;
-        var b: u8 = 0;
         fn fromProvider() callconv(.c) ?*anyopaque {
             return @ptrCast(&a);
         }
-        fn fromContext() callconv(.c) ?*anyopaque {
-            return @ptrCast(&b);
-        }
-        fn noop(_: ?*anyopaque) callconv(.c) void {}
-        fn noop0() callconv(.c) void {}
     };
-
-    android_backend.registerAndroidBackend(.{
-        .get_native_activity = &S.fromContext,
-        .gamepad_init = &S.noop,
-        .gamepad_shutdown = &S.noop0,
-    });
-    // Only the deprecated context: it is used.
-    try testing.expectEqual(@as(?*anyopaque, @ptrCast(&S.b)), nativeActivity());
-
     setNativeActivityProvider(&S.fromProvider);
     try testing.expectEqual(@as(?*anyopaque, @ptrCast(&S.a)), nativeActivity());
 }

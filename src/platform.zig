@@ -44,6 +44,10 @@
 //! The provider owns the run loop and reports every event from the app
 //! (render) thread, never from the platform's UI thread. Nothing here locks.
 //!
+//! A hook must not call back into the provider side (`surfaceCreated`,
+//! `teardown`, ...) or `setRendererHooks`: that would re-enter this module
+//! while it is still delivering the event.
+//!
 //! ## Compatibility
 //!
 //! `PLATFORM_CONTRACT_VERSION` changes only when an existing hook or service
@@ -81,8 +85,12 @@ var is_paused: bool = false;
 // ── Renderer side ───────────────────────────────────────────────────
 
 /// Register the renderer's hooks, replacing any earlier ones. When a surface
-/// already exists, `surface_created` is called with it at once.
+/// already exists, the earlier hooks first get `surface_destroyed` (they
+/// must give the surface back), then the new ones get `surface_created`
+/// with it at once. A renderer that registers while the app is paused gets
+/// only `surface_created`: it asks `isPaused()` for the pause state.
 pub fn setRendererHooks(h: RendererHooks) void {
+    if (current) |_| if (hooks) |old| old.surface_destroyed();
     hooks = h;
     if (current) |s| h.surface_created(s);
 }
@@ -290,6 +298,29 @@ test "platform: hooks registered after the surface get it at once" {
     setRendererHooks(FakeRenderer.all);
     try testing.expectEqualStrings("C", FakeRenderer.seen());
     try testing.expectEqual(@as(?*anyopaque, &window_a), FakeRenderer.handle);
+}
+
+const OtherRenderer = struct {
+    var holds: ?*anyopaque = null;
+    fn created(s: NativeSurface) void {
+        holds = s.handle;
+    }
+    fn destroyed() void {
+        holds = null;
+    }
+};
+
+test "platform: replacing the hooks gives the surface back from the old renderer" {
+    FakeRenderer.begin();
+    OtherRenderer.holds = null;
+    setRendererHooks(.{ .surface_created = OtherRenderer.created, .surface_destroyed = OtherRenderer.destroyed });
+    surfaceCreated(surface(&window_a, 800));
+    try testing.expectEqual(@as(?*anyopaque, &window_a), OtherRenderer.holds);
+    setRendererHooks(FakeRenderer.all);
+    try testing.expectEqual(@as(?*anyopaque, null), OtherRenderer.holds);
+    try testing.expectEqual(@as(?*anyopaque, &window_a), FakeRenderer.handle);
+    try testing.expectEqualStrings("C", FakeRenderer.seen());
+    teardown();
 }
 
 test "platform: events with nothing to act on are ignored" {

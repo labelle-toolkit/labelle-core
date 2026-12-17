@@ -10,8 +10,12 @@
 
 pub const yuv = @import("video_frames/yuv.zig");
 pub const planes = @import("video_frames/planes.zig");
+/// Stream colour metadata → `yuv.Matrix` (moved from labelle-android
+/// `video.ColorSpace`).
+pub const ColorSpace = @import("video_frames/color_space.zig").ColorSpace;
 
 test {
     _ = yuv;
     _ = planes;
+    _ = @import("video_frames/color_space.zig");
 }

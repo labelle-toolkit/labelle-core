@@ -1754,52 +1754,23 @@ test "Coercion: non-void return is the only accepted shape" {
     _ = c;
 }
 
-// ── Gamepad event contract (core#18) ─────────────────────────────
-// Wave-0 fallback proof: a backend Impl with NO gamepad-event decls
-// (StubInput) yields 0 events / 0 descriptions through InputInterface,
-// and the per-OS gamepad_source skeleton drains 0 by default.
+// ── No gamepad, no android_backend (core 4.0.0, labelle-core#90) ──────
+// Gamepads are the labelle-gamepad plugin's (labelle-gamepad#1); the
+// Android activity goes through `core.android`. A re-added name fails here.
 
-test "InputInterface: backend with no decls yields 0 gamepad events" {
-    const I = InputInterface(StubInput);
-    var evbuf: [8]root.GamepadEvent = undefined;
-    try testing.expectEqual(@as(usize, 0), I.pollGamepadEvents(&evbuf));
-    var dbuf: [8]root.GamepadDescription = undefined;
-    try testing.expectEqual(@as(usize, 0), I.describeGamepads(&dbuf));
-}
-
-test "InputInterface: backend declaring decls is dispatched" {
-    const FakeBackend = struct {
-        pub fn isKeyDown(_: u32) bool {
-            return false;
-        }
-        pub fn isKeyPressed(_: u32) bool {
-            return false;
-        }
-        pub fn pollGamepadEvents(out: []root.GamepadEvent) usize {
-            if (out.len == 0) return 0;
-            out[0] = root.GamepadEvent.connected(0, "Fake Pad");
-            return 1;
-        }
-        pub fn describeGamepads(out: []root.GamepadDescription) usize {
-            if (out.len == 0) return 0;
-            out[0] = .{ .slot = 0, .connected = true };
-            return 1;
-        }
-    };
-    const I = InputInterface(FakeBackend);
-    var evbuf: [4]root.GamepadEvent = undefined;
-    try testing.expectEqual(@as(usize, 1), I.pollGamepadEvents(&evbuf));
-    try testing.expectEqualStrings("Fake Pad", evbuf[0].nameSlice());
-    try testing.expectEqual(@as(u32, 0), evbuf[0].id());
-    var dbuf: [4]root.GamepadDescription = undefined;
-    try testing.expectEqual(@as(usize, 1), I.describeGamepads(&dbuf));
-}
-
-test "gamepad_source: selected platform drains 0 events by default" {
-    var evbuf: [8]root.GamepadEvent = undefined;
-    root.gamepad_source.init();
-    defer root.gamepad_source.deinit();
-    try testing.expectEqual(@as(usize, 0), root.gamepad_source.pollEvents(&evbuf));
+test "core v4 exports no gamepad or android_backend names" {
+    inline for (.{
+        "gamepad",               "gamepad_source",         "GamepadEvent",             "GamepadDescription",
+        "GamepadSourceClass",    "GamepadTypeHint",        "GamepadUnavailableReason", "android_backend",
+        "AndroidBackendContext", "registerAndroidBackend",
+    }) |name| try testing.expect(!@hasDecl(root, name));
+    inline for (.{
+        "isGamepadAvailable", "isGamepadButtonDown", "isGamepadButtonPressed", "getGamepadAxisValue",
+        "pollGamepadEvents",  "describeGamepads",
+    }) |name| {
+        try testing.expect(!@hasDecl(InputInterface(StubInput), name));
+        try testing.expect(!@hasDecl(StubInput, name));
+    }
 }
 
 // ── Render backend contract (relocated from labelle-gfx, labelle-assembler#387) ──
@@ -1933,7 +1904,7 @@ test "assertInput: complete impl accepted, incomplete impl reported" {
     // The reference stub satisfies the contract → no missing decls.
     try testing.expectEqual(@as(usize, 0), comptime root.missingInputDecls(root.StubInput).len);
 
-    // Input is permissive: a keyboard-only impl (no mouse/touch/gamepad) still
+    // Input is permissive: a keyboard-only impl (no mouse/touch) still
     // satisfies the contract — those degrade via InputInterface's fallbacks.
     const KeyboardOnly = struct {
         pub fn isKeyDown(_: u32) bool {
@@ -3296,33 +3267,31 @@ test "conformance: window suite passes for a surface-loss-capable window" {
 }
 
 test "conformance: input suite passes for StubInput (keyboard-only fallbacks)" {
-    // StubInput declares no gamepad hotplug decls, so this drives every
-    // absent-capability fallback assertion in the input suite.
+    // StubInput declares only the keyboard/mouse/touch decls, so this drives
+    // the absent-capability fallback assertions in the input suite.
     try conformance.runInputSuite(root.StubInput);
 }
 
-test "conformance: input suite passes for a backend advertising gamepad hotplug" {
-    // A backend WITH pollGamepadEvents/describeGamepads must satisfy the
-    // buffer-bound safety invariant (empty buffer → 0; result <= capacity).
-    const FullInput = struct {
+test "conformance: a backend that still declares the removed gamepad methods passes (#90)" {
+    // core 4.0.0 dropped the optional gamepad capability without bumping
+    // INPUT_CONTRACT_VERSION: a backend that kept the old methods still
+    // satisfies the contract (nothing calls them).
+    const OldInput = struct {
         pub fn isKeyDown(_: u32) bool {
             return false;
         }
         pub fn isKeyPressed(_: u32) bool {
             return false;
         }
-        pub fn pollGamepadEvents(out: []root.GamepadEvent) usize {
-            if (out.len == 0) return 0;
-            out[0] = root.GamepadEvent.connected(0, "Conformance Pad");
-            return 1;
+        pub fn isGamepadAvailable(_: u32) bool {
+            return true;
         }
-        pub fn describeGamepads(out: []root.GamepadDescription) usize {
-            if (out.len == 0) return 0;
-            out[0] = .{ .slot = 0, .connected = true };
+        pub fn getGamepadAxisValue(_: u32, _: u32) f32 {
             return 1;
         }
     };
-    try conformance.runInputSuite(FullInput);
+    try testing.expectEqual(@as(usize, 0), comptime root.missingInputDecls(OldInput).len);
+    try conformance.runInputSuite(OldInput);
 }
 
 test "conformance: audio suite passes for StubAudio" {

@@ -24,8 +24,6 @@ pub const typed_log = @import("typed_log.zig");
 pub const save_policy = @import("save_policy.zig");
 pub const serde = @import("serde.zig");
 pub const flow = @import("flow.zig");
-pub const gamepad = @import("gamepad.zig");
-pub const gamepad_source = @import("gamepad_source/root.zig");
 // Generic Android seam (labelle-core#89): `android.nativeActivity()` and the
 // raw `AInputEvent` listeners a plugin taps.
 pub const android = @import("android.zig");
@@ -34,10 +32,6 @@ pub const video_frames = @import("video_frames.zig");
 // Platform provider / renderer boundary (labelle-core#93): the native
 // surface lifecycle and optional platform services.
 pub const platform = @import("platform.zig");
-// Deprecated (removed in core v4): the backend-specific Android JNI seam
-// (labelle-core#310). Use `android` for the activity; new code shouldn't
-// register gamepad glue here.
-pub const android_backend = @import("android_backend.zig");
 
 // Re-exports
 pub const HookDispatcher = dispatcher.HookDispatcher;
@@ -79,20 +73,6 @@ pub const missingWindowDecls = window_contract.missingWindowDecls;
 pub const required_window_decls = window_contract.required_window_decls;
 pub const StubWindow = window_contract.StubWindow;
 pub const WINDOW_CONTRACT_VERSION = window_contract.WINDOW_CONTRACT_VERSION;
-
-// Gamepad event contract (core#18) — COPY-only value types crossing the
-// hotplug ring buffer, plus the per-OS source skeleton.
-pub const GamepadEvent = gamepad.GamepadEvent;
-pub const GamepadDescription = gamepad.GamepadDescription;
-pub const GamepadSourceClass = gamepad.SourceClass;
-pub const GamepadTypeHint = gamepad.TypeHint;
-pub const GamepadUnavailableReason = gamepad.UnavailableReason;
-
-// Android backend seam re-exports (core#310) so engine + backend adapters can
-// call `core.registerAndroidBackend(ctx)` without reaching into the submodule.
-// Deprecated with `android_backend` (removed in core v4).
-pub const AndroidBackendContext = android_backend.AndroidBackendContext;
-pub const registerAndroidBackend = android_backend.registerAndroidBackend;
 
 pub const GuiInterface = gui.GuiInterface;
 pub const StubGui = gui.StubGui;
@@ -287,8 +267,6 @@ test {
     _ = @import("android.zig");
     _ = @import("video_frames.zig");
     _ = @import("platform.zig");
-    _ = @import("android_backend.zig");
-    _ = @import("gamepad.zig");
     _ = @import("save_policy.zig");
     _ = @import("typed_log.zig");
     _ = @import("video.zig");

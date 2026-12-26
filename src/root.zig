@@ -23,7 +23,6 @@ pub const log = @import("log.zig");
 pub const typed_log = @import("typed_log.zig");
 pub const save_policy = @import("save_policy.zig");
 pub const serde = @import("serde.zig");
-pub const flow = @import("flow.zig");
 // Generic Android seam (labelle-core#89): `android.nativeActivity()` and the
 // raw `AInputEvent` listeners a plugin taps.
 pub const android = @import("android.zig");
@@ -206,22 +205,6 @@ pub const screenToGame = coordinates.screenToGame;
 pub const YAxis = coordinates.YAxis;
 pub const toScreenY = coordinates.toScreenY;
 pub const screenToLogicalY = coordinates.screenToLogicalY;
-
-// RFC-FLOW-VOCABULARY phase 1: comptime contracts for plugin-extensible
-// flow nodes. No discovery walk here — that lives in labelle-assembler.
-pub const FlowNode = flow.FlowNode;
-pub const FlowNodeReturn = flow.FlowNodeReturn;
-pub const FlowNodeKind = flow.FlowNodeKind;
-pub const PinSpec = flow.PinSpec;
-pub const PinStyle = flow.PinStyle;
-pub const PinStyles = flow.PinStyles;
-pub const Color = flow.Color;
-pub const EntityId = flow.EntityId;
-pub const default_pin_styles = flow.default_pin_styles;
-pub const numericFits = flow.numericFits;
-pub const Coercion = flow.Coercion;
-pub const CoercionReturn = flow.CoercionReturn;
-pub const Coercions = flow.Coercions;
 
 /// Standard engine lifecycle events — parameterized by Entity type.
 pub fn EngineHookPayload(comptime Entity: type) type {
